@@ -110,6 +110,7 @@
   --switch-off: #8A8A93;
   --control-bg: #FFFFFF;
   --control-hover: #F4F4F6;
+  --color-band: #E9E7EF;     /* home page sections */
   --choice-selected-bg: #27272A;
   --choice-selected-text: #FFFFFF;
   --separator: rgba(0, 0, 0, 0.1);
@@ -135,6 +136,7 @@
   --control-hover: #262626;
   --choice-selected-bg: #FFFFFF;
   --choice-selected-text: #000000;
+  --color-band: #000000;
   --separator: #FFFFFF;
   --outline-color: #FFFFFF;
   --switch-off: #000000;
@@ -161,6 +163,7 @@
   --control-hover: #E6E6E6;
   --choice-selected-bg: #000000;
   --choice-selected-text: #FFFFFF;
+  --color-band: #FFFFFF;
   --separator: #000000;
   --outline-color: #000000;
   --switch-off: #FFFFFF;
@@ -176,5 +179,9 @@
 :root[data-text-size='large'] { font-size: 112.5%; }
 :root[data-text-size='xlarge'] { font-size: 137.5%; }
 
-/* Easy-to-read font: wide, clear fonts already on people's devices (no download). */
-:root[data-easy-font='on'] { --menu-font: Verdana, Tahoma, "DejaVu Sans", "Noto Sans", sans-serif; }
+/* Easy-to-read font: wide, clear fonts already on people's devices (no download). It replaces the
+   chunky heading font too. */
+:root[data-easy-font='on'] {
+  --menu-font: Verdana, Tahoma, "DejaVu Sans", "Noto Sans", sans-serif;
+  --font-display: var(--menu-font);
+}

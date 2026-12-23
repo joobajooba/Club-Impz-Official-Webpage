@@ -352,6 +352,27 @@ try {
     }
   });
 
+  await check('home page follows the settings: light, high contrast, easy font, reduce motion, big text on phones', async () => {
+    await size(1440); await go('/');
+    const look = () => js(`({band:getComputedStyle(document.querySelector('.section')).backgroundColor,text:getComputedStyle(document.querySelector('.section h2')).color,
+      font:getComputedStyle(document.querySelector('.section h2')).fontFamily,edge:getComputedStyle(document.querySelector('.button--dark')).boxShadow,
+      bob:getComputedStyle(document.querySelector('.scene__thought')).animationName})`);
+    let r = await look();
+    assert.deepEqual([r.band, r.text, r.bob], ['rgb(41, 39, 47)', 'rgb(244, 244, 245)', 'bob'], 'dark');
+    await js("ClubSettings.set('theme','light')"); r = await look();
+    assert.deepEqual([r.band, r.text], ['rgb(233, 231, 239)', 'rgb(24, 24, 27)'], 'light');
+    await js("ClubSettings.set('contrast','on')"); r = await look();
+    assert.equal(r.band, 'rgb(255, 255, 255)'); assert.match(r.edge, /rgb\(0, 0, 0\)/, 'no button edge in high contrast');
+    await js("ClubSettings.reset();ClubSettings.set('easyFont','on');ClubSettings.set('motion','reduce')"); r = await look();
+    assert.match(r.font, /^Verdana/); assert.equal(r.bob, 'none');
+    for (const w of [320, 390]) {
+      await js("ClubSettings.reset();ClubSettings.set('textSize','xlarge');ClubSettings.set('spacing','roomy')");
+      await size(w, 800, true); await go('/');
+      assert.ok(await js('document.documentElement.scrollWidth <= document.documentElement.clientWidth && innerWidth === document.documentElement.clientWidth'), `${w}px scrolls sideways`);
+    }
+    await js('ClubSettings.reset()'); await size(1440);
+  });
+
   console.log('Accounts (signed out, nothing submitted)');
   await size(1440); await go('/');
   const menuOpen = () => js("document.querySelector('.profile-menu').matches(':popover-open')");

@@ -62,6 +62,7 @@ Saved only in the visitor's browser (no account needed). Defined, checked and ap
 - **Hero picture:** `src/assets/hero.png` is a stand-in. To use real artwork, change `--hero-image` in `variables.css` and remove `image-rendering: pixelated` from `.hero` in `Home.css`. The "What is Club Impz?" picture uses the same background.
 - **Pixel imps:** stand-ins drawn in `src/components/PixelImp/sprites.js`, not real Implingz.
 - **Heading font:** Gasoek One, free to use (Open Font License), served from our own site.
+- **Settings:** the home page follows light theme, high contrast (edges on buttons and sections), text size, easy-to-read font (which also replaces Gasoek One) and reduce motion. On phones with big text or roomy spacing, the hero buttons stack one per row.
 
 ## Player accounts (Stage 1)
 
