@@ -6,7 +6,8 @@ import { useAuth } from '../../lib/AuthContext.jsx';
 import { supabase } from '../../lib/supabase.js';
 import './ProfileMenu.css';
 
-export default function ProfileMenu({ className }) {
+// onOpen: lets the navbar close its panel, so only one menu is open at a time.
+export default function ProfileMenu({ className, onOpen }) {
   const menuId = useId();
   const popoverRef = useRef(null);
   const navigate = useNavigate();
@@ -22,7 +23,13 @@ export default function ProfileMenu({ className }) {
   return (
     <>
       <button type="button" className={className} popoverTarget={menuId} aria-label="Account menu" />
-      <div ref={popoverRef} id={menuId} popover="auto" className="profile-menu">
+      <div
+        ref={popoverRef}
+        id={menuId}
+        popover="auto"
+        className="profile-menu"
+        onToggle={event => { if (event.newState === 'open') onOpen?.(); }}
+      >
         {session ? (
           <>
             <p className="profile-menu__name">{profile?.username ?? 'Signed in'}</p>

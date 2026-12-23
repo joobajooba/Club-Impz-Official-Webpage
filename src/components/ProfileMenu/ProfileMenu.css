@@ -16,7 +16,7 @@
   backdrop-filter: var(--glass-blur);
   color: var(--color-text);
   font-family: var(--menu-font);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .profile-menu:popover-open { display: flex; }

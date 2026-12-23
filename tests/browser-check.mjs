@@ -81,20 +81,21 @@ const clickEl = async sel => {
 const key = async (k, code, keyCode) => {
   for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: keyCode, ...(k === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) });
 };
-// Logo: centred, not touching the gradient line, the Menu button or the avatar.
+// Logo: at the left edge (same 2% gap as the profile picture), not touching the gradient line or the buttons.
 const logoBox = () => js(`(()=>{const r=e=>document.querySelector(e).getBoundingClientRect();
-  const img=r('.card-nav__logo img'),bar=r('.card-nav__bar'),menu=r('.card-nav__menu'),av=r('.card-nav__avatar');
+  const img=r('.card-nav__logo img'),bar=r('.card-nav__bar'),first=r('.card-nav__actions > :first-child');
   return {img:{l:img.left,r:img.right,t:img.top,b:img.bottom,w:img.width,h:img.height},bar:{l:bar.left,r:bar.right,t:bar.top,b:bar.bottom,h:bar.height},
-  leftR:menu.right,avL:av.left,nat:document.querySelector('.card-nav__logo img').naturalWidth,alt:document.querySelector('.card-nav__logo img').alt}})()`);
+  buttonsL:first.left,
+  nat:document.querySelector('.card-nav__logo img').naturalWidth,alt:document.querySelector('.card-nav__logo img').alt}})()`);
 const checkLogo = (L, label) => {
-  const centreX = (L.bar.l + L.bar.r) / 2, centreY = (L.bar.t + L.bar.b) / 2;
+  const centreY = (L.bar.t + L.bar.b) / 2;
   assert.ok(L.nat > 0, `${label}: logo image did not load`);
   assert.equal(L.alt, 'Club Impz');
-  assert.ok(Math.abs((L.img.l + L.img.r) / 2 - centreX) < 1, `${label}: not centred horizontally`);
+  assert.ok(Math.abs(L.img.l - (L.bar.r - L.bar.l) * 0.02) < 1, `${label}: logo not 2% from the left edge (${L.img.l})`);
   assert.ok(Math.abs((L.img.t + L.img.b) / 2 - centreY) < 1, `${label}: uneven space above/below`);
   assert.ok(L.img.b < L.bar.b - 1, `${label}: touches the gradient line`);
-  assert.ok(L.img.l > L.leftR + 4, `${label}: touches the Menu button (${L.img.l} vs ${L.leftR})`);
-  assert.ok(L.img.r < L.avL - 4, `${label}: touches the avatar (${L.img.r} vs ${L.avL})`);
+  assert.ok(L.img.l >= 0, `${label}: off the left edge`);
+  assert.ok(L.img.r < L.buttonsL - 4, `${label}: touches the buttons (${L.img.r} vs ${L.buttonsL})`);
   assert.ok(Math.abs(L.img.w / L.img.h - 1112 / 320) < 0.02, `${label}: stretched`);
 };
 const metrics = () => js(`(()=>{const p=document.querySelector('.card-nav__panel'),cs=getComputedStyle(p);
@@ -131,7 +132,9 @@ try {
 
   console.log('Navbar and menu (1440px)');
   await go('/');
-  await check('closed navbar: measured px height, gradient line, logo centred at 80%, avatar 2% from edge', async () => {
+  await js('ClubSettings.reset()'); // this Chrome profile is reused between runs
+  await go('/');
+  await check('closed navbar: measured px height, gradient line, logo on the left at 80%, avatar 2% from edge', async () => {
     const m = await metrics();
     assert.ok(Math.abs(m.panel - 1440 * 0.055) < 0.6, `panel ${m.panel}`);
     assert.equal(m.bottomLine, '3px');
@@ -148,22 +151,31 @@ try {
     const seen = [];
     for (let i = 0; i < 2; i++) { await key('Tab', 'Tab', 9); seen.push(await js("document.activeElement.className||document.activeElement.tagName")); }
     assert.ok(!seen.some(c => /card-nav__link/.test(c)), seen.join(', '));
-    assert.deepEqual(seen.map(c => c.replace(' active', '')), ['card-nav__icon card-nav__menu', 'card-nav__logo']); // left to right: Menu, logo
+    assert.deepEqual(seen.map(c => c.replace(' active', '')), ['card-nav__logo', 'card-nav__icon']); // logo, then Settings
   });
-  await check('layout: Menu 2% from left, avatar 2% from right, both centred; no Home or Wallet button', async () => {
-    const r = await js(`(()=>{const plain=x=>({left:x.left,right:x.right,top:x.top,width:x.width,height:x.height});const b=e=>plain(document.querySelector(e).getBoundingClientRect());
-      const bar=b('.card-nav__bar'),a=b('.card-nav__avatar'),m=b('.card-nav__menu');const cy=x=>x.top+x.height/2;
-      return {m,a,barCy:cy(bar),cys:[cy(m),cy(a)],labels:[...document.querySelectorAll('.card-nav__icon')].map(e=>e.getAttribute('aria-label')),
-      svg:document.querySelector('.card-nav__menu svg').getBoundingClientRect().width,radius:getComputedStyle(document.querySelector('.card-nav__avatar')).borderRadius,
-      extra:!!document.querySelector('[aria-label=Wallet], .wallet-popover, [aria-label=Home]')}})()`);
-    assert.ok(Math.abs(r.m.left - 28.8) < 0.6, `menu left ${r.m.left}`);
-    assert.ok(Math.abs(1440 - r.a.right - 28.8) < 0.6, `avatar right ${r.a.right}`);
-    assert.deepEqual(r.labels, ['Menu']);
-    assert.equal(r.extra, false, 'Home or Wallet button still present');
-    assert.equal(r.radius, '4px');
-    assert.ok(Math.abs(r.svg - 0.625 * r.m.width) < 0.5, `icon drawing ${r.svg} not 62.5% of button ${r.m.width}`);
-    assert.ok(Math.abs(r.a.width - r.svg) < 0.5 && Math.abs(r.a.height - r.svg) < 0.5, `profile ${r.a.width} vs icon ${r.svg}`);
-    r.cys.forEach(y => assert.ok(Math.abs(y - r.barCy) < 0.6, `not vertically centred ${y} vs ${r.barCy}`));
+  await check('layout: Settings, Home, Menu, profile on the right; 46px filled squares, 22px symbols, 5px corners', async () => {
+    const r = await js(`(()=>{const els=[...document.querySelectorAll('.card-nav__actions > *')].filter(e=>e.offsetWidth);
+      const bar=document.querySelector('.card-nav__bar').getBoundingClientRect();
+      return {labels:els.map(e=>e.getAttribute('aria-label')),boxes:els.map(e=>{const b=e.getBoundingClientRect();return [b.left,b.width,b.height,b.top+b.height/2]}),
+      radii:els.map(e=>getComputedStyle(e).borderRadius),fills:els.map(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)'||getComputedStyle(e).backgroundImage!=='none'),
+      svgs:[...document.querySelectorAll('.card-nav__icon svg:not(.card-nav__menu-close)')].map(s=>s.getBoundingClientRect().width),barCy:bar.top+bar.height/2}})()`);
+    assert.deepEqual(r.labels, ['Settings', 'Home', 'Menu', 'Account menu']);
+    r.boxes.forEach(([, w, h, cy]) => { assert.equal(w, 46); assert.equal(h, 46); assert.ok(Math.abs(cy - r.barCy) < 0.6, 'not vertically centred'); });
+    assert.deepEqual(r.radii, ['5px', '5px', '5px', '5px']);
+    assert.ok(r.fills.every(Boolean), 'a button has no fill');
+    assert.deepEqual(r.svgs, [22, 22, 22]);
+    const [last] = r.boxes.slice(-1);
+    assert.ok(Math.abs(1440 - (last[0] + last[1]) - 28.8) < 0.6, 'profile picture not 2% from the right');
+    for (let i = 1; i < r.boxes.length; i++) assert.equal(Math.round(r.boxes[i][0] - r.boxes[i - 1][0] - 46), 16, 'gap');
+  });
+  await check('Home button goes home without a reload and shows as selected there', async () => {
+    await go('/info/news'); await js('window.__noReload = true');
+    assert.equal(await js("document.querySelector('[aria-label=Home]').getAttribute('aria-current')"), null);
+    await clickEl('[aria-label=Home]'); await settle();
+    assert.equal(await js('location.pathname'), '/');
+    assert.equal(await js('window.__noReload'), true);
+    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Home] path')).stroke"), 'url("#nav-symbol-gradient")', 'symbol not gradient');
+    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Home]')).backgroundImage"), 'none', 'button filled');
   });
   await check('card links start level under every title (no auto top margin)', async () => {
     await clickEl('.card-nav__menu'); await settle();
@@ -184,9 +196,9 @@ try {
     assert.ok(Math.abs(contentBottom - panelInnerBottom) < 1, `${contentBottom} vs ${panelInnerBottom}`);
     assert.equal(await js("getComputedStyle(document.querySelector('.card-nav__menu-close')).opacity"), '1'); // ✕ shown
   });
-  await check('home page: no card filled; only the logo is marked current', async () => {
+  await check('home page: no card filled; only the logo and Home button are marked current', async () => {
     assert.equal(await js("document.querySelectorAll('.card-nav__card[data-current]').length"), 0);
-    assert.deepEqual(await js("[...document.querySelectorAll('[aria-current=page]')].map(e=>e.classList[0])"), ['card-nav__logo']);
+    assert.deepEqual(await js("[...document.querySelectorAll('[aria-current=page]')].map(e=>e.classList[0])"), ['card-nav__logo', 'card-nav__icon']);
   });
   await check('Escape closes and returns focus to the Menu button', async () => {
     await key('Escape', 'Escape', 27); await settle();
@@ -277,8 +289,8 @@ try {
       await go('/'); await sleep(300);
       const closedLogo = await logoBox();
       checkLogo(closedLogo, `${w} closed`);
-      const taps = await js("[...document.querySelectorAll('.card-nav__icon, .card-nav__menu')].map(e=>Math.min(e.offsetWidth,e.offsetHeight))");
-      assert.ok(taps.every(t => t >= 32), `tap sizes ${taps}`);
+      const taps = await js("[...document.querySelectorAll('.card-nav__icon, .card-nav__avatar')].map(e=>Math.min(e.offsetWidth,e.offsetHeight))");
+      assert.ok(taps.length === 4 && taps.every(t => t >= 40), `tap sizes ${taps}`);
       console.log(`       logo at ${w}px: ${closedLogo.img.h.toFixed(1)}px tall = ${(100 * closedLogo.img.h / closedLogo.bar.h).toFixed(0)}% of bar`);
       await clickEl('.card-nav__menu'); await settle();
       checkLogo(await logoBox(), `${w} open`);
@@ -386,6 +398,229 @@ try {
     await size(1440);
   });
 
+  console.log('Settings panel');
+  await size(1440); await go('/'); await js('ClubSettings.reset()'); await go('/');
+  const panelOf = () => js("document.querySelector('.card-nav').dataset.panel ?? null");
+  const titles = () => js("[...document.querySelectorAll('.card-nav__label')].map(l=>l.textContent)");
+  const html = () => js('({...document.documentElement.dataset})');
+  const saved = () => js("JSON.parse(localStorage.getItem('club-impz-settings'))");
+  const pick = text => js(`[...document.querySelectorAll('.settings__option, .settings__row')].find(l=>l.textContent.trim().replace(/\\s+/g,' ').endsWith(${JSON.stringify(text)})||l.textContent.trim().startsWith(${JSON.stringify(text)})).click()`);
+  const pickIn = (group, text) => js(`[...document.querySelectorAll('fieldset')].find(f=>f.querySelector('legend').textContent===${JSON.stringify(group)})
+    .querySelectorAll('.settings__option').forEach(l=>{ if (l.textContent.trim()===${JSON.stringify(text)}) l.click(); })`);
+  const toggle = label => js(`[...document.querySelectorAll('.settings__row')].find(l=>l.querySelector('.settings__name').textContent===${JSON.stringify(label)}).click()`);
+
+  await check('Settings opens the same panel with four cards: Colours, Fonts, Sounds, Other', async () => {
+    await clickEl('[aria-label=Settings]'); await settle();
+    assert.equal(await panelOf(), 'settings');
+    assert.deepEqual(await titles(), ['Colours', 'Fonts', 'Sounds', 'Other']);
+    assert.equal(await js("document.querySelector('[aria-label=Settings]').getAttribute('aria-expanded')"), 'true');
+    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Settings] path')).stroke"), 'url("#nav-symbol-gradient")', 'symbol not gradient');
+    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Menu] path')).stroke"), 'rgb(244, 244, 245)', 'unselected Menu changed');
+    assert.match(await js("getComputedStyle(document.querySelector('.settings-card')).backgroundColor"), /^rgb\((42, 42, 42|49, 49, 49)\)$/, 'not the menu card style'); // card or card hover
+  });
+  await check('Menu and Settings swap smoothly (panel stays open, height eases), only one open', async () => {
+    const before = (await metrics()).panel;
+    await clickEl('.card-nav__menu'); await sleep(120);
+    assert.equal(await panelOf(), 'menu');
+    const mid = (await metrics()).panel;
+    assert.ok(mid > 150, `panel collapsed during the swap (${mid})`);
+    await settle();
+    const after = (await metrics()).panel;
+    assert.ok(Math.abs(mid - before) > 1 && Math.abs(mid - after) > 1, `no in-between height: ${before} → ${mid} → ${after}`);
+    assert.deepEqual(await titles(), ['Information', 'Club Tools', 'The Community', 'Contact Us']);
+    assert.equal(await js("document.querySelector('[aria-label=Settings]').getAttribute('aria-expanded')"), 'false');
+    await clickEl('[aria-label=Settings]'); await settle();
+    assert.equal(await panelOf(), 'settings');
+    assert.equal(await isOpen(), false);
+  });
+  await check('profile menu and the panel never open together', async () => {
+    await clickEl('.card-nav__avatar'); await sleep(200);
+    assert.ok(await menuOpen()); assert.equal(await panelOf(), null, 'panel stayed open');
+    await settle();
+    await clickEl('[aria-label=Settings]'); await settle();
+    assert.equal(await menuOpen(), false, 'profile menu stayed open'); assert.equal(await panelOf(), 'settings');
+  });
+  await check('closes with the Settings button, Escape (focus returns) and a click outside', async () => {
+    await clickEl('[aria-label=Settings]'); await settle(); assert.equal(await panelOf(), null, 'button');
+    await clickEl('[aria-label=Settings]'); await settle();
+    await key('Escape', 'Escape', 27); await settle();
+    assert.equal(await panelOf(), null, 'Escape');
+    assert.equal(await js("document.activeElement.getAttribute('aria-label')"), 'Settings');
+    await clickEl('[aria-label=Settings]'); await settle();
+    await clickAt(700, 880); await settle();
+    assert.equal(await panelOf(), null, 'outside click');
+  });
+  await check('defaults: Dark, off switches, Normal text, 100% volume; motion follows the device', async () => {
+    assert.deepEqual(await html(), { theme: 'dark', contrast: 'off', transparency: 'normal', textSize: 'normal', easyFont: 'off', spacing: 'normal', motion: 'normal' });
+    assert.equal(await saved(), null, 'saved before any change');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await go('/'); assert.equal((await html()).motion, 'reduce');
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    await go('/');
+  });
+  await check('every option applies instantly and changing one does not close the panel', async () => {
+    await clickEl('[aria-label=Settings]'); await settle();
+    const bg = () => js("getComputedStyle(document.body).backgroundColor");
+    await pickIn('Theme', 'Light'); assert.equal((await html()).theme, 'light'); assert.equal(await bg(), 'rgb(246, 246, 247)');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+    await pickIn('Theme', 'Match device'); assert.equal((await html()).theme, 'dark', 'device dark');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await sleep(100);
+    assert.equal((await html()).theme, 'light', 'follows a live device change');
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    await pickIn('Theme', 'Dark'); assert.equal(await bg(), 'rgb(30, 30, 30)');
+    await toggle('High contrast'); assert.equal(await bg(), 'rgb(0, 0, 0)');
+    await toggle('High contrast'); assert.equal((await html()).contrast, 'off');
+    await toggle('Reduce see-through effects');
+    assert.equal(await js("getComputedStyle(document.querySelector('.profile-menu')).backdropFilter"), 'none');
+    await toggle('Reduce see-through effects');
+    for (const [text, px] of [['Small', '14px'], ['Large', '18px'], ['Extra large', '22px'], ['Normal', '16px']]) {
+      await pickIn('Text size', text);
+      assert.equal(await js('getComputedStyle(document.documentElement).fontSize'), px, text);
+    }
+    await toggle('Easy-to-read font'); assert.match(await js('getComputedStyle(document.body).fontFamily'), /^Verdana/);
+    await toggle('Easy-to-read font');
+    await pickIn('Text spacing', 'Roomy'); assert.equal(await js("getComputedStyle(document.querySelector('.card-nav__label')).letterSpacing"), '2.04px');
+    await pickIn('Text spacing', 'Normal');
+    await toggle('Mute all'); assert.equal((await saved()).mute, 'on');
+    await toggle('Reduce motion'); assert.equal((await html()).motion, 'reduce');
+    await toggle('Reduce motion');
+    await js("document.querySelector('.settings__slider').focus()"); await key('ArrowLeft', 'ArrowLeft', 37); await key('ArrowLeft', 'ArrowLeft', 37);
+    assert.equal((await saved()).volume, 90);
+    assert.equal(await js("document.querySelector('.settings__value').textContent"), '90%');
+    assert.equal(await panelOf(), 'settings', 'panel closed while changing settings');
+    assert.equal(await js("document.querySelectorAll('audio, video').length"), 0, 'audio added');
+  });
+  await check('choices survive a refresh and apply before the app starts (no flash, no inline script)', async () => {
+    await pickIn('Theme', 'Light'); await pickIn('Text size', 'Large');
+    const page = await (await fetch(BASE + '/')).text();
+    const bootAt = page.indexOf('<script src="/site-settings.js"></script>');
+    assert.ok(bootAt > 0 && bootAt < page.indexOf('type="module"'), 'settings script must come first, without async/defer');
+    assert.doesNotMatch(page, /<script>[^<]/, 'inline script');
+    // Record the theme at the moment the first module script runs: it must already be set.
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: "document.addEventListener('readystatechange',()=>{if(document.readyState==='interactive'&&!window.__firstTheme)window.__firstTheme=document.documentElement.dataset.theme||'none'})" });
+    await go('/');
+    assert.equal(await js('window.__firstTheme'), 'light', 'theme not applied before the page appeared');
+    assert.equal((await html()).textSize, 'large');
+    assert.deepEqual(await js('window.__csp'), []);
+  });
+  await check('missing, unknown or broken saved values fall back to defaults', async () => {
+    await js(`localStorage.setItem('club-impz-settings', JSON.stringify({theme:'"><script>', contrast:'on', textSize:99, volume:250, spacing:'roomy', extra:'x'}))`);
+    await go('/');
+    const r = await js('ClubSettings.get()');
+    assert.deepEqual([r.theme, r.contrast, r.textSize, r.volume, r.spacing, 'extra' in r], ['dark', 'on', 'normal', 100, 'roomy', false]);
+    await js("localStorage.setItem('club-impz-settings', '{not json')"); await go('/');
+    assert.equal((await js('ClubSettings.get()')).theme, 'dark');
+  });
+  await check('only chosen settings are saved, so Reduce motion keeps following the device', async () => {
+    await js('ClubSettings.reset()'); await go('/');
+    await js("ClubSettings.set('theme','light')");
+    assert.deepEqual(await saved(), { theme: 'light' });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await sleep(100);
+    assert.equal((await html()).motion, 'reduce', 'stopped following the device');
+    await send('Emulation.setEmulatedMedia', { features: [] }); await sleep(100);
+    await js('ClubSettings.reset()');
+  });
+  await check('if the settings file fails to load, the site still works (default look)', async () => {
+    await send('Network.enable');
+    await send('Network.setBlockedURLs', { urls: ['*site-settings.js'] });
+    try {
+      await go('/info/news');
+      assert.equal(await js("document.querySelectorAll('.card-nav__icon, .card-nav__avatar').length"), 4, 'navbar missing');
+      assert.equal(await js('document.title'), 'News | Club Impz');
+      await clickEl('[aria-label=Settings]'); await settle();
+      assert.deepEqual(await titles(), ['Colours', 'Fonts', 'Sounds', 'Other']);
+    } finally {
+      await send('Network.setBlockedURLs', { urls: [] });
+      await go('/');
+    }
+  });
+  await check('Reset asks to confirm; Cancel keeps, Reset restores defaults', async () => {
+    await js("ClubSettings.set('theme','light')"); await go('/');
+    await clickEl('[aria-label=Settings]'); await settle();
+    await js("[...document.querySelectorAll('.settings__button')].find(b=>b.textContent==='Reset to default').click()"); await sleep(50);
+    assert.equal(await js('document.activeElement.textContent'), 'Reset', 'focus on the confirm button');
+    await js("[...document.querySelectorAll('.settings__button')].find(b=>b.textContent==='Cancel').click()"); await sleep(50);
+    assert.equal((await html()).theme, 'light', 'Cancel reset things');
+    await js("[...document.querySelectorAll('.settings__button')].find(b=>b.textContent==='Reset to default').click()"); await sleep(50);
+    await js("[...document.querySelectorAll('.settings__button')].find(b=>b.textContent==='Reset').click()"); await sleep(50);
+    assert.equal((await html()).theme, 'dark');
+    assert.equal(await saved(), null);
+    assert.equal(await js("document.querySelector('[role=status]').textContent"), 'Settings reset.');
+    assert.equal(await panelOf(), 'settings');
+  });
+  await check('chosen options are highlighted grey (no tick); faint lines between settings', async () => {
+    await js("ClubSettings.reset()"); await sleep(400); // colours fade over 0.2s
+    const look = () => js(`(()=>{const c=[...document.querySelectorAll('.settings__option')].find(l=>l.querySelector('input').checked);
+      return {bg:getComputedStyle(c).backgroundColor,img:getComputedStyle(c).backgroundImage,ticks:c.querySelectorAll('svg').length,
+      lines:[...document.querySelectorAll('.settings-card .settings__item + .settings__item')].map(e=>getComputedStyle(e).borderTopStyle)}})()`);
+    let r = await look();
+    assert.deepEqual([r.bg, r.img, r.ticks], ['rgb(228, 228, 231)', 'none', 0], 'dark mode');
+    assert.ok(r.lines.length >= 6 && r.lines.every(x => x === 'solid'), `lines ${r.lines}`);
+    await js("ClubSettings.set('theme','light')"); await sleep(400); r = await look();
+    assert.equal(r.bg, 'rgb(39, 39, 42)', 'light mode');
+    await js("ClubSettings.reset()");
+  });
+  await check('keyboard only: Tab into the cards, arrows change a choice, Space flips a switch', async () => {
+    await js("document.querySelector('[aria-label=Settings]').focus()");
+    const order = [];
+    for (let i = 0; i < 4; i++) { await key('Tab', 'Tab', 9); order.push(await js("document.activeElement.getAttribute('aria-label')||document.activeElement.type")); }
+    assert.deepEqual(order, ['Home', 'Menu', 'Account menu', 'radio'], order.join(', '));
+    await key('ArrowRight', 'ArrowRight', 39);
+    assert.equal((await html()).theme, 'light');
+    await key('Tab', 'Tab', 9); await key(' ', 'Space', 32);
+    assert.equal((await html()).contrast, 'on');
+    assert.ok(await js("getComputedStyle(document.querySelector('.settings__row:has(input:focus-visible) .settings__switch')).outlineStyle==='solid'"), 'no focus ring');
+    await js('ClubSettings.reset()');
+  });
+  await check('screen readers: every control has a clear name and role', async () => {
+    await send('Accessibility.enable');
+    const { nodes } = await send('Accessibility.getFullAXTree');
+    const named = role => nodes.filter(n => n.role?.value === role && !n.ignored).map(n => n.name?.value);
+    assert.deepEqual(named('switch'), ['High contrast', 'Reduce see-through effects', 'Easy-to-read font', 'Mute all', 'Reduce motion']);
+    assert.deepEqual(named('radio'), ['Dark', 'Light', 'Match device', 'Small', 'Normal', 'Large', 'Extra large', 'Normal', 'Roomy']);
+    assert.deepEqual(named('slider'), ['Master volume']);
+    assert.ok(named('group').includes('Theme') && named('group').includes('Text size') && named('group').includes('Text spacing'), 'choice groups unnamed');
+    assert.ok(named('button').includes('Settings') && named('link').includes('Home'), 'navbar buttons unnamed');
+  });
+  await check('text contrast is at least 4.5:1 in dark, light and both high contrast modes', async () => {
+    const report = [];
+    for (const [theme, contrast] of [['dark', 'off'], ['light', 'off'], ['dark', 'on'], ['light', 'on']]) {
+      await js(`ClubSettings.set('theme','${theme}');ClubSettings.set('contrast','${contrast}')`); await sleep(50);
+      const r = await js(`(()=>{const v=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+        const rgb=c=>{const d=document.createElement('div');d.style.color=c;document.body.appendChild(d);const m=getComputedStyle(d).color.match(/[\\d.]+/g).map(Number);d.remove();return m};
+        const lum=c=>{const [r,g,b]=rgb(c).map(x=>{x/=255;return x<=0.03928?x/12.92:((x+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b};
+        const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return +((x+0.05)/(y+0.05)).toFixed(2)};
+        const ends=v('--brand-gradient').match(/#[0-9A-Fa-f]{6}|rgb\\([^)]*\\)/g)||[v('--brand-red'),v('--brand-blue')];
+        return {chosen:ratio(v('--choice-selected-text'),v('--choice-selected-bg')),text:ratio(v('--color-text'),v('--color-bg')),cardText:ratio(v('--color-text'),v('--color-card')),controlText:ratio(v('--color-text'),v('--control-bg')),
+          muted:ratio(v('--color-muted'),v('--color-bg')),errorOnCard:ratio(v('--color-error'),v('--color-card')),successOnCard:ratio(v('--color-success'),v('--color-card')),
+          whiteOnGradient:Math.min(...ends.map(e=>ratio('#FFFFFF',e)))}})()`);
+      report.push(`${theme}${contrast === 'on' ? '+HC' : ''} ${JSON.stringify(r)}`);
+      const { whiteOnGradient, ...text } = r;
+      for (const [name, value] of Object.entries(text)) assert.ok(value >= 4.5, `${theme}/${contrast} ${name} ${value}`);
+      if (contrast === 'on') assert.ok(whiteOnGradient >= 4.5, `high contrast gradient ${whiteOnGradient}`);
+    }
+    report.forEach(line => console.log(`       ${line}`));
+    await js('ClubSettings.reset()');
+  });
+  for (const [w, h, cols] of [[320, 640, 1], [390, 844, 1], [820, 1180, 2], [1440, 900, 4], [3440, 1440, 4]]) {
+    await check(`${w}px with Extra large text and Roomy spacing: settings fit, ${cols} column(s), navbar clear`, async () => {
+      await size(w, h, w < 900); await go('/');
+      await js("ClubSettings.set('textSize','xlarge');ClubSettings.set('spacing','roomy')");
+      await clickEl('[aria-label=Settings]'); await settle();
+      const r = await js(`(()=>{const cards=[...document.querySelectorAll('.settings-card')];const tops=cards.map(c=>Math.round(c.getBoundingClientRect().top));
+        const over=[...document.querySelectorAll('.settings-card *')].filter(e=>e.getBoundingClientRect().right>innerWidth+0.5||e.getBoundingClientRect().left<-0.5).map(e=>e.className||e.tagName);
+        const c=document.querySelector('.card-nav__content');return {perRow:tops.filter(t=>t===tops[0]).length,over,pageX:document.documentElement.scrollWidth<=innerWidth,
+        fits:document.querySelector('.card-nav__panel').getBoundingClientRect().bottom<=innerHeight+1,scrolls:c.scrollHeight<=c.clientHeight||getComputedStyle(c).overflowY==='auto'}})()`);
+      assert.equal(r.perRow, cols);
+      assert.deepEqual(r.over, [], 'something sticks out sideways');
+      assert.ok(r.pageX, 'page scrolls sideways');
+      assert.ok(r.fits && r.scrolls, 'panel taller than the screen without scrolling');
+      checkLogo(await logoBox(), `${w} settings`);
+      await js('ClubSettings.reset()'); await key('Escape', 'Escape', 27); await settle();
+    });
+  }
+  await size(1440);
+
   console.log('Touch, keyboard, reduced motion');
   await check('touch: tap opens, tap a link navigates, tap outside closes', async () => {
     await size(390, 844, true);
@@ -410,7 +645,7 @@ try {
     await size(1440); await go('/');
     await js("document.querySelector('.card-nav__menu').focus()");
     await key('Enter', 'Enter', 13); await settle(); assert.ok(await isOpen());
-    for (let i = 0; i < 3; i++) await key('Tab', 'Tab', 9); // logo, profile button, then the first menu link
+    for (let i = 0; i < 2; i++) await key('Tab', 'Tab', 9); // profile button, then the first menu link
     assert.equal(await js("document.activeElement.getAttribute('href')"), '/info/meet-the-team');
     await key('Enter', 'Enter', 13); await settle();
     assert.equal(await js('location.pathname'), '/info/meet-the-team');

@@ -5,15 +5,15 @@
   padding: 32px max(var(--edge-gap), 16px) 48px;
 }
 
-.form-page h1 { margin: 0 0 20px; font-size: 26px; letter-spacing: -0.01em; }
+.form-page h1 { margin: 0 0 20px; font-size: 1.625rem; letter-spacing: -0.01em; }
 
 .form { display: flex; flex-direction: column; gap: 16px; }
 
 .form__field { display: flex; flex-direction: column; gap: 6px; }
 
-.form__label { font-weight: 600; font-size: 14px; }
+.form__label { font-weight: 600; font-size: 0.875rem; }
 
-.form__hint { margin: 0; font-size: 13px; color: var(--color-muted); }
+.form__hint { margin: 0; font-size: 0.8125rem; color: var(--color-muted); }
 
 .form input[type='text'],
 .form input[type='email'],
@@ -26,7 +26,7 @@
   background: var(--color-card);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px; /* 16px stops phones zooming in */
+  font-size: max(16px, 1rem); /* 16px or more stops phones zooming in */
 }
 
 .form input:focus-visible,
@@ -37,7 +37,7 @@
   outline-offset: 2px;
 }
 
-.form__check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+.form__check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.875rem; line-height: 1.45; }
 .form__check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--brand-red); }
 
 .form__button {
@@ -59,7 +59,7 @@
 .form__message--success { color: var(--color-success); }
 
 .form-page a { color: var(--color-text); }
-.form__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; font-size: 14px; }
+.form__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; font-size: 0.875rem; }
 
 .form__readonly { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--color-card); }
 

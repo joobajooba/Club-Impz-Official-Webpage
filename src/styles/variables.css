@@ -3,6 +3,7 @@
   --color-bg: #1E1E1E;
   --color-navbar: #1E1E1E;
   --color-placeholder: #3A3A3A;
+  --outline-color: transparent; /* edge drawn round cards and controls; high contrast shows it */
   --brand-red: #F12F38;      /* exact colours from the logo */
   --brand-blue: #2356F6;
   --brand-gradient: linear-gradient(90deg, var(--brand-red), var(--brand-blue));
@@ -14,10 +15,12 @@
   --logo-size: 80%;          /* logo height, of the bar above the gradient line */
   --logo-aspect: 3.475;      /* width / height of src/assets/navbar_logo.png */
   --logo-clearance: 12px;    /* least gap between the logo and the buttons either side */
-  --button-size: 65%;        /* Menu tap area, of navbar height */
-  --avatar-radius: 4px;      /* rounded-square profile picture */
-  --icon-button-min: 36px;   /* smallest Menu tap area */
-  --icon-scale: 0.625;       /* icon drawing, of its button; the profile picture matches it */
+  --nav-button: 46px;        /* navbar buttons and profile picture (sized like the reference site) */
+  --nav-symbol: 22px;        /* symbol inside a navbar button */
+  --nav-button-radius: 5px;
+  --nav-button-gap: 16px;
+  --nav-button-bg: #2E2E2E;
+  --nav-button-hover: #3A3A3A;
   --focus-color: #FFFFFF;
 
   /* Card menu */
@@ -37,4 +40,107 @@
   --color-error: #FF8A8A;
   --color-success: #8FE3A8;
   --menu-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --switch-off: #52525B;
+  --control-bg: #383838;     /* unselected choices and plain buttons inside cards */
+  --control-hover: #444444;
+  --choice-selected-bg: #E4E4E7; /* chosen option in a row of choices */
+  --choice-selected-text: #18181B;
+  --separator: rgba(255, 255, 255, 0.08); /* faint line between settings */
+  color-scheme: dark;
 }
+
+/* Phones: the gaps shrink first, then the buttons, never below 40px. */
+@media (max-width: 600px) { :root { --logo-clearance: 8px; --nav-button-gap: 8px; } }
+@media (max-width: 380px) { :root { --nav-button-gap: 4px; } }
+@media (max-width: 340px) { :root { --nav-button: 40px; --nav-symbol: 20px; } }
+
+/* ---- Settings (applied as attributes on <html> by static/site-settings.js) ---- */
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #F6F6F7;
+  --color-navbar: #FFFFFF;
+  --color-placeholder: #C9C9CF;
+  --color-text: #18181B;
+  --color-hover: rgba(0, 0, 0, 0.06);
+  --color-card: #ECECEF;
+  --color-card-hover: #E3E3E7;
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(0, 0, 0, 0.12);
+  --color-muted: #52525B;
+  --color-error: #B4141C;
+  --color-success: #13703A;
+  --focus-color: #18181B;
+  --nav-button-bg: #ECECEF;
+  --nav-button-hover: #DDDDE2;
+  --switch-off: #8A8A93;
+  --control-bg: #FFFFFF;
+  --control-hover: #F4F4F6;
+  --choice-selected-bg: #27272A;
+  --choice-selected-text: #FFFFFF;
+  --separator: rgba(0, 0, 0, 0.1);
+}
+
+:root[data-contrast='on'] {
+  --color-bg: #000000;
+  --color-navbar: #000000;
+  --color-placeholder: #FFFFFF;
+  --color-text: #FFFFFF;
+  --color-muted: #FFFFFF;
+  --color-hover: rgba(255, 255, 255, 0.2);
+  --color-card: #000000;
+  --color-card-hover: #1A1A1A;
+  --glass-bg: #000000;
+  --glass-border: #FFFFFF;
+  --color-error: #FF9C9C;
+  --color-success: #9CF5B6;
+  --focus-color: #FFFF00;
+  --nav-button-bg: #000000;
+  --nav-button-hover: #262626;
+  --control-bg: #000000;
+  --control-hover: #262626;
+  --choice-selected-bg: #FFFFFF;
+  --choice-selected-text: #000000;
+  --separator: #FFFFFF;
+  --outline-color: #FFFFFF;
+  --switch-off: #000000;
+  --brand-gradient: linear-gradient(90deg, #C8101A, #1238C8); /* darker ends: white text stays readable */
+}
+
+:root[data-contrast='on'][data-theme='light'] {
+  --color-bg: #FFFFFF;
+  --color-navbar: #FFFFFF;
+  --color-placeholder: #000000;
+  --color-text: #000000;
+  --color-muted: #000000;
+  --color-hover: rgba(0, 0, 0, 0.12);
+  --color-card: #FFFFFF;
+  --color-card-hover: #EDEDED;
+  --glass-bg: #FFFFFF;
+  --glass-border: #000000;
+  --color-error: #A00008;
+  --color-success: #0B5A2B;
+  --focus-color: #0000CC;
+  --nav-button-bg: #FFFFFF;
+  --nav-button-hover: #E6E6E6;
+  --control-bg: #FFFFFF;
+  --control-hover: #E6E6E6;
+  --choice-selected-bg: #000000;
+  --choice-selected-text: #FFFFFF;
+  --separator: #000000;
+  --outline-color: #000000;
+  --switch-off: #FFFFFF;
+}
+
+:root[data-transparency='reduce'] {
+  --glass-bg: var(--color-card);
+  --glass-blur: none;
+}
+
+/* Text size scales every rem-based size on the site. */
+:root[data-text-size='small'] { font-size: 87.5%; }
+:root[data-text-size='large'] { font-size: 112.5%; }
+:root[data-text-size='xlarge'] { font-size: 137.5%; }
+
+/* Easy-to-read font: wide, clear fonts already on people's devices (no download). */
+:root[data-easy-font='on'] { --menu-font: Verdana, Tahoma, "DejaVu Sans", "Noto Sans", sans-serif; }

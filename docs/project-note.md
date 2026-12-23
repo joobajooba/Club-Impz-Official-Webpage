@@ -9,7 +9,7 @@ status: v4-accounts-stage-1
 
 # Club Impz website
 
-A React site with a fixed navbar. The **Menu** icon opens four cards of links over the page. Every page is blank for now.
+A React site with a fixed navbar. The **Menu** button opens four cards of links over the page, and **Settings** opens four cards of display settings in the same panel. Every page is blank for now.
 
 ## Navbar
 
@@ -17,9 +17,25 @@ A React site with a fixed navbar. The **Menu** icon opens four cards of links ov
 | --- | --- | --- |
 | Bar | Fixed to the top, full width | 5.5% of the screen width tall, at least 56px. Square edges. |
 | Gradient line | Bottom edge of the bar, and of the open menu | 3px, brand gradient |
-| Menu button | Left, 2% from the edge | Icon only. ☰ turns into ✕ while open. |
-| Logo | Exact centre | 80% of the bar's height, shrinking only when a side needs the room. Clicking it goes home without a reload. |
-| Profile picture | Right, 2% from the edge | Grey square with 4px rounded corners, the same size as the icons |
+| Logo | Left, 2% from the edge (same gap as the profile picture) | 80% of the bar's height, shrinking when the buttons need the room. Clicking it goes home without a reload. |
+| Buttons | Right side: Settings, Home, Menu, Profile picture | 46px filled squares with 5px corners and 22px symbols (sized like monstersinmyuniverse.com), 16px apart. The profile picture is 2% from the edge. |
+| Selected | Open panel, or Home on the home page | The symbol turns to the brand gradient (high contrast mode fills the button instead). Menu's ☰ also turns into ✕. |
+| Phones | | Gaps shrink first (8px, then 4px), then buttons (40px below 340px wide). |
+
+## Settings
+
+Saved only in the visitor's browser (no account needed). Defined, checked and applied in `static/site-settings.js`, which loads before the app so the saved theme shows with no flash. The site reads them as attributes on `<html>` and CSS variables in `src/styles/variables.css`.
+
+| Card | Settings |
+| --- | --- |
+| Colours | Theme (Dark, Light, Match device), High contrast, Reduce see-through effects |
+| Fonts | Text size (Small, Normal, Large, Extra large), Easy-to-read font (Verdana or similar, already on devices), Text spacing (Normal, Roomy) |
+| Sounds | Mute all, Master volume. Saved for later: the site has no sounds yet. |
+| Other | Reduce motion (starts with the device setting), Reset to default |
+
+- Only one of Menu, Settings and the profile menu is open at a time. Menu and Settings swap their cards smoothly.
+- Chosen options are highlighted light grey in dark mode and dark grey in light mode (no tick). Faint lines separate the settings in each card.
+- Font sizes are in `rem`, so Text size reaches the whole site.
 
 ## Menu cards
 
@@ -75,7 +91,8 @@ See [[launch-checklist]] for what is still needed before going live (CAPTCHA, em
 
 ## Folders
 
-- `src/components/`: one folder per part (`CardNav`)
+- `src/components/`: one folder per part (`CardNav`, `SettingsCards`, `ProfileMenu`, `Turnstile`)
+- `static/`: files copied into the build as they are (`site-settings.js`)
 - `src/pages/`: the home, blank and "page not found" pages
 - `src/styles/`: shared theme variables and base styles
 - `src/assets/`: images (the navbar logo)
@@ -94,15 +111,16 @@ See [[launch-checklist]] for what is still needed before going live (CAPTCHA, em
 - **React stack:** Vite, React and React Router, with plain JavaScript and CSS. No TypeScript or Tailwind.
 - **Card menu:** adapted from React Bits CardNav. Unused options were removed: themes, glass, hover-open, intro animation, the CTA button.
 - **Bar height in pixels:** the bar's height is measured in real pixels, because a `vw` value read as a number would be wrong. It is re-measured whenever the window resizes.
-- **Logo centring:** the logo stays exactly centred. Its size limit comes from the wider side of the bar, measured live, so it never overlaps on phones.
-- **Home and Wallet buttons:** removed. The logo is the home link.
+- **Logo position:** on the left at every width, so it never has to squeeze between buttons.
+- **Home button:** back on the right, next to Settings. The logo also goes home.
+- **Settings script:** a normal script file (not inline), so the strict security policy stays unchanged.
 - **Wallet:** removed for now. A wallet connection (MetaMask, Rabby, Glyph) can come back later as its own component.
 - **Logo file:** trimmed and resized to 1112 × 320 (sharp on Retina). Photo metadata was removed.
 - **Packages:** React, React Router, Vite and the two Hugeicons packages. Nothing else.
 - **Local only:** both local servers answer only on 127.0.0.1.
 
 > [!warning] Readability on the current card
-> White text on the red end of the gradient has a contrast of about 4.0 : 1. That is just under the 4.5 : 1 guideline for small text. The blue end is fine (about 5.6 : 1). The colours were not changed without asking.
+> White text on the red end of the gradient has a contrast of about 4.0 : 1. That is just under the 4.5 : 1 guideline for small text. The blue end is fine (about 5.6 : 1). The colours were not changed without asking. The same applies to selected settings choices. High contrast mode uses darker gradient ends (about 5.9 : 1).
 
 > [!info] Development mode is less strict
 > `npm run dev` allows inline scripts and styles, plus a live-reload connection, because Vite needs them. The built site (`npm start`) does not.
