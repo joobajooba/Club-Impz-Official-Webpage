@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import PixelImp, { Pixels } from '../components/PixelImp/PixelImp.jsx';
 import { PROPS, randomImp } from '../components/PixelImp/sprites.js';
-import ScallopEdge from '../components/ScallopEdge/ScallopEdge.jsx';
 import { LINKS } from '../siteLinks.js';
 import usePageTitle from './usePageTitle.js';
 import './Home.css';
@@ -85,7 +84,6 @@ export default function Home() {
       </section>
 
       <section className="section" aria-labelledby="about-title">
-        <ScallopEdge />
         <div className="section__inner">
           <ClubScene />
           <div className="section__text">
@@ -99,8 +97,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section section--band" aria-labelledby="collection-title">
-        <ScallopEdge />
+      <section className="section" aria-labelledby="collection-title">
         <div className="section__inner section__inner--flipped">
           <TraitMixer />
           <div className="section__text">

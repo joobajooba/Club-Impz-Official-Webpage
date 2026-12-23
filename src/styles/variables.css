@@ -44,8 +44,9 @@
   --hero-height: clamp(500px, 78svh, 780px);
   --page-width: 1240px;
   --page-gap: max(20px, 5vw);         /* least space at the sides of the page */
-  --section-gap: clamp(72px, 10vw, 136px);
-  --color-band: #29272F;              /* background of the Imp Collection section */
+  --section-gap: clamp(56px, 8vw, 112px);   /* space inside a section, above and below */
+  --section-split: clamp(20px, 3vw, 40px);  /* strip of page colour between sections */
+  --color-band: #29272F;              /* background of the sections */
   --color-ink: #14121C;               /* title shadow, dark buttons */
   --color-ink-hover: #2B2838;
   --color-light: #FFFFFF;             /* main hero button */

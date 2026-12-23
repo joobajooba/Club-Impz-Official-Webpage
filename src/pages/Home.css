@@ -58,7 +58,7 @@
   flex-direction: column;
   justify-content: flex-end;
   gap: clamp(28px, 4vw, 44px);
-  padding-block: 40px clamp(72px, 10vw, 150px); /* clears the bat-wing edge */
+  padding-block: 40px clamp(40px, 6vw, 88px);
 }
 
 .hero__title {
@@ -77,14 +77,10 @@
 /* --- Sections ----------------------------------------------------------- */
 
 .section {
-  --section-bg: var(--color-bg);
-  position: relative;
+  margin-block: var(--section-split); /* the page colour shows between sections */
   padding-block: var(--section-gap);
-  background: var(--section-bg);
+  background: var(--color-band);
 }
-
-.section--band { --section-bg: var(--color-band); }
-.section:not(:last-child) { padding-bottom: calc(var(--section-gap) + 5vw); } /* room for the next bat-wing edge */
 
 .section__inner {
   display: grid;
