@@ -41,7 +41,8 @@
   /* Page sections */
   --font-display: "Gasoek One", Impact, "Arial Black", sans-serif; /* chunky, like the logo's letters */
   --hero-image: url("../assets/hero.png"); /* swap this file for real artwork later */
-  --hero-height: clamp(500px, 78svh, 780px);
+  --hero-height: calc(clamp(460px, 68svh, 720px) - 84px); /* below the navbar */
+  --hero-height-phone: calc(210px + 41.5vw);
   --page-width: 1240px;
   --page-gap: max(20px, 5vw);         /* least space at the sides of the page */
   --section-gap: clamp(56px, 8vw, 112px);   /* space inside a section, above and below */
