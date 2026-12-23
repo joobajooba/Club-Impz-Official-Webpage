@@ -1,0 +1,52 @@
+/* Glass menu just under the navbar, lined up with the profile picture on the right. */
+.profile-menu {
+  inset: auto;
+  top: calc(var(--navbar-full) + var(--card-gap));
+  right: var(--edge-gap);
+  margin: 0;
+  display: none;
+  flex-direction: column;
+  min-width: 200px;
+  max-width: calc(100vw - 2 * var(--edge-gap));
+  padding: 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--color-text);
+  font-family: var(--menu-font);
+  font-size: 15px;
+}
+
+.profile-menu:popover-open { display: flex; }
+
+.profile-menu__name {
+  margin: 0;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--glass-border);
+  margin-bottom: 4px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.profile-menu__item {
+  display: block;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.profile-menu__item:hover { background: var(--color-hover); }
+
+.profile-menu__item:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: -2px;
+}

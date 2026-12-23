@@ -1,0 +1,22 @@
+# OS / editor clutter
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+
+# Secrets: never commit these
+.env
+.env.*
+*.pem
+*.key
+
+# Obsidian workspace state (the notes in docs/ are kept)
+.obsidian/
+
+# Node / Vite
+node_modules/
+dist/

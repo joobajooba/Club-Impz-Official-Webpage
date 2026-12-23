@@ -1,0 +1,224 @@
+/* Fixed, full-width bar. The panel grows over the page; the page never moves. */
+.card-nav {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  height: var(--navbar-full);
+  font-family: var(--menu-font);
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card-nav__panel {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--navbar-full); /* JS takes over with measured px */
+  overflow: hidden;
+  background: var(--color-navbar);
+  border-bottom: var(--navbar-line) solid;
+  border-image: var(--brand-gradient) 1;
+}
+
+.card-nav__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* Menu left, avatar right */
+  height: calc(var(--navbar-full) - var(--navbar-line));
+  padding-inline: var(--edge-gap);
+}
+
+/* Exact centre of the bar. 80% tall, or smaller when the wider side needs the room
+   (--nav-side-width is measured by CardNav.jsx). */
+.card-nav__logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  height: min(var(--logo-size),
+    calc(2 * (50vw - var(--edge-gap) - var(--nav-side-width, 0px) - var(--logo-clearance)) / var(--logo-aspect)));
+}
+
+.card-nav__logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+}
+
+.card-nav__actions {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+/* Icon button (Menu): never below a comfortable tap size. */
+.card-nav__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: max(var(--button-size), var(--icon-button-min));
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.card-nav__icon svg { width: calc(var(--icon-scale) * 100%); height: calc(var(--icon-scale) * 100%); }
+
+.card-nav__icon:hover { background: var(--color-hover); }
+
+.card-nav__avatar {
+  display: block;
+  height: calc(max(var(--button-size), var(--icon-button-min)) * var(--icon-scale)); /* same as an icon */
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--avatar-radius);
+  background: var(--color-placeholder);
+  cursor: pointer;
+}
+
+.card-nav__avatar:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 3px;
+}
+
+.card-nav__logo:focus-visible,
+.card-nav__icon:focus-visible,
+.card-nav__link:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 3px;
+}
+
+/* Menu button: the ☰ icon turns into ✕ while the menu is open. */
+.card-nav__menu svg {
+  grid-area: 1 / 1;
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card-nav__menu-close { opacity: 0; transform: rotate(-90deg); }
+.card-nav[data-open] .card-nav__menu-open { opacity: 0; transform: rotate(90deg); }
+.card-nav[data-open] .card-nav__menu-close { opacity: 1; transform: none; }
+
+/* Menu area under the bar. Never taller than the screen: it scrolls inside itself. */
+.card-nav__content {
+  position: absolute;
+  top: calc(var(--navbar-full) - var(--navbar-line));
+  inset-inline: 0;
+  max-height: calc(100dvh - var(--navbar-full));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--edge-gap) max(var(--edge-gap), var(--card-gap));
+  visibility: hidden;
+}
+
+.card-nav[data-shown] .card-nav__content { visibility: visible; }
+
+.card-nav__cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--card-gap);
+}
+
+.card-nav__card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: var(--card-min-height);
+  padding: 16px 16px 14px;
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-text);
+  transform-origin: 50% 0;
+  will-change: transform, opacity;
+  transition: background-color 0.2s ease;
+}
+
+.card-nav__card:not([data-current]):hover { background: var(--color-card-hover); }
+
+.card-nav__card[data-current] {
+  background: var(--color-current);
+  color: var(--color-on-current);
+}
+
+.card-nav__label { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+
+.card-nav__links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0; /* links start right under the title in every card */
+  padding: 0;
+  list-style: none;
+}
+
+.card-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-radius: 4px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  opacity: 0.82;
+  transition: opacity 0.2s ease;
+}
+
+.card-nav__link:hover,
+.card-nav__card[data-current] .card-nav__link { opacity: 1; font-weight: 600; }
+
+.card-nav__link[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+.card-nav__card[data-current] .card-nav__link:focus-visible { outline-color: var(--color-on-current); }
+
+.card-nav__arrow {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  overflow: hidden;
+}
+
+.card-nav__arrow-icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-nav__arrow-icon--in { transform: translate(-110%, 110%); }
+.card-nav__link:hover .card-nav__arrow-icon--out,
+.card-nav__link:focus-visible .card-nav__arrow-icon--out { transform: translate(110%, -110%); }
+.card-nav__link:hover .card-nav__arrow-icon--in,
+.card-nav__link:focus-visible .card-nav__arrow-icon--in { transform: translate(0, 0); }
+
+/* Tablet: 2 x 2 */
+@media (max-width: 1024px) {
+  .card-nav__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Phone: stacked, compact */
+@media (max-width: 600px) {
+  .card-nav__cards { grid-template-columns: 1fr; }
+  .card-nav__card { min-height: 0; gap: 10px; padding: 14px 14px 12px; }
+  .card-nav__links { flex-direction: row; flex-wrap: wrap; gap: 2px 16px; }
+  :root { --logo-clearance: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-nav__menu svg,
+  .card-nav__arrow-icon,
+  .card-nav__card,
+  .card-nav__link,
+  .card-nav__icon { transition: none; }
+}

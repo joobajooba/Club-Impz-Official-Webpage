@@ -1,0 +1,74 @@
+/* Account pages: one narrow column of form fields. */
+.form-page {
+  width: min(440px, 100%);
+  margin: 0 auto;
+  padding: 32px max(var(--edge-gap), 16px) 48px;
+}
+
+.form-page h1 { margin: 0 0 20px; font-size: 26px; letter-spacing: -0.01em; }
+
+.form { display: flex; flex-direction: column; gap: 16px; }
+
+.form__field { display: flex; flex-direction: column; gap: 6px; }
+
+.form__label { font-weight: 600; font-size: 14px; }
+
+.form__hint { margin: 0; font-size: 13px; color: var(--color-muted); }
+
+.form input[type='text'],
+.form input[type='email'],
+.form input[type='password'],
+.form select {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-placeholder);
+  border-radius: 8px;
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px; /* 16px stops phones zooming in */
+}
+
+.form input:focus-visible,
+.form select:focus-visible,
+.form button:focus-visible,
+.form-page a:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.form__check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+.form__check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--brand-red); }
+
+.form__button {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--brand-gradient);
+  color: var(--color-on-current);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form__button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.form__message { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--color-card); }
+.form__message--error { color: var(--color-error); }
+.form__message--success { color: var(--color-success); }
+
+.form-page a { color: var(--color-text); }
+.form__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; font-size: 14px; }
+
+.form__readonly { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--color-card); }
+
+/* Draft legal pages */
+.draft-banner {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 2px dashed var(--color-error);
+  border-radius: 8px;
+  color: var(--color-error);
+  font-weight: 700;
+}
