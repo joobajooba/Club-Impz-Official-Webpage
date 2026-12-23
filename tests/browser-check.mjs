@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { PREVIEW_HEADERS } from '../vite.config.js';
 import { PAGES } from '../src/siteMap.js';
+import { LINKS } from '../src/siteLinks.js';
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 8091;
@@ -136,7 +137,7 @@ try {
     assert.ok(Math.abs(m.panel - 1440 * 0.055) < 0.6, `panel ${m.panel}`);
     assert.equal(m.bottomLine, '3px');
     assert.equal(m.image, 'linear-gradient(90deg, rgb(241, 47, 56), rgb(35, 86, 246))'); // brand gradient
-    const [avatarRight, radius] = await js("[innerWidth-document.querySelector('.card-nav__avatar').getBoundingClientRect().right, getComputedStyle(document.querySelector('.card-nav__panel')).borderRadius]");
+    const [avatarRight, radius] = await js("[document.documentElement.clientWidth-document.querySelector('.card-nav__avatar').getBoundingClientRect().right, getComputedStyle(document.querySelector('.card-nav__panel')).borderRadius]");
     assert.ok(Math.abs(avatarRight - 28.8) < 0.6, `${avatarRight}`);
     const L = await logoBox();
     checkLogo(L, '1440');
@@ -155,9 +156,9 @@ try {
       const bar=b('.card-nav__bar'),a=b('.card-nav__avatar'),m=b('.card-nav__menu');const cy=x=>x.top+x.height/2;
       return {m,a,barCy:cy(bar),cys:[cy(m),cy(a)],labels:[...document.querySelectorAll('.card-nav__icon')].map(e=>e.getAttribute('aria-label')),
       svg:document.querySelector('.card-nav__menu svg').getBoundingClientRect().width,radius:getComputedStyle(document.querySelector('.card-nav__avatar')).borderRadius,
-      extra:!!document.querySelector('[aria-label=Wallet], .wallet-popover, [aria-label=Home]')}})()`);
+      pageW:document.documentElement.clientWidth,extra:!!document.querySelector('[aria-label=Wallet], .wallet-popover, [aria-label=Home]')}})()`);
     assert.ok(Math.abs(r.m.left - 28.8) < 0.6, `menu left ${r.m.left}`);
-    assert.ok(Math.abs(1440 - r.a.right - 28.8) < 0.6, `avatar right ${r.a.right}`);
+    assert.ok(Math.abs(r.pageW - r.a.right - 28.8) < 0.6, `avatar right ${r.a.right}`);
     assert.deepEqual(r.labels, ['Menu']);
     assert.equal(r.extra, false, 'Home or Wallet button still present');
     assert.equal(r.radius, '4px');
@@ -310,6 +311,34 @@ try {
     await key('Escape', 'Escape', 27); await settle();
   });
 
+  console.log('Home page');
+  await check('hero title and its three buttons go to the right addresses', async () => {
+    await size(1440); await go('/');
+    assert.equal(await js("document.querySelector('h1').textContent"), 'Club Impz');
+    assert.deepEqual(await js("[...document.querySelectorAll('.hero .button')].map(a=>[a.textContent,a.getAttribute('href'),a.target])"),
+      [['Start Playing', LINKS.play, ''], ['Join the Community', LINKS.discord, '_blank'], ['View Collection', LINKS.collection, '_blank']]);
+    assert.ok(Object.values(LINKS).every(link => link.startsWith('https://')));
+    assert.deepEqual(await js("[...document.querySelectorAll('h2')].map(h=>h.textContent)"), ['What is Club Impz?', 'The Imp Collection']);
+  });
+  await check('heading font and gradient image load from our own site', async () => {
+    assert.ok(await js("document.fonts.ready.then(()=>[...document.fonts].some(f=>f.family.includes('Gasoek')&&f.status==='loaded'))"));
+    assert.ok(await js("performance.getEntriesByType('resource').some(r=>/hero-.*png/.test(r.name))"));
+    assert.deepEqual(await js('window.__csp'), []);
+  });
+  await check('"Mix the traits" draws nine new imps', async () => {
+    const grid = "document.querySelector('.mixer__grid').innerHTML";
+    const before = await js(grid);
+    await js("document.querySelector('.mixer button').click()"); await sleep(100);
+    assert.notEqual(await js(grid), before);
+    assert.equal(await js("document.querySelectorAll('.mixer__tile').length"), 9);
+  });
+  await check('home page never scrolls sideways (320, 390, 820, 1440, 3440px)', async () => {
+    for (const w of [320, 390, 820, 1440, 3440]) {
+      await size(w, 900, w < 900); await sleep(150);
+      assert.ok(await js("[...document.querySelectorAll('.home a, .home button, .home h1, .home h2, .home p')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})"), `${w}px`);
+    }
+  });
+
   console.log('Accounts (signed out, nothing submitted)');
   await size(1440); await go('/');
   const menuOpen = () => js("document.querySelector('.profile-menu').matches(':popover-open')");
@@ -327,7 +356,7 @@ try {
     await key('Escape', 'Escape', 27); await sleep(150);
     assert.equal(await menuOpen(), false, 'Escape');
     await clickEl('.card-nav__avatar'); await sleep(150);
-    await clickAt(400, 600); await sleep(150);
+    await clickAt(1100, 300); await sleep(150); // empty part of the hero, away from its buttons
     assert.equal(await menuOpen(), false, 'outside click');
   });
   await check('profile menu by keyboard: Enter opens, Tab reaches Log In, Enter goes there without reload', async () => {

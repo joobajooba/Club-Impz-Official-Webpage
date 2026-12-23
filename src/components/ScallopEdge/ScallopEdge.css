@@ -1,0 +1,10 @@
+/* Sits on top of its section; the section must be position: relative. */
+.scallop-edge {
+  position: absolute;
+  inset: auto 0 calc(100% - 1px); /* 1px overlap hides the seam */
+  display: block;
+  width: 100%;
+  height: clamp(24px, 5vw, 76px);
+  fill: var(--section-bg);
+  pointer-events: none;
+}

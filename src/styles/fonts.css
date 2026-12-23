@@ -1,0 +1,7 @@
+/* Gasoek One (SIL Open Font License, see src/assets/fonts/). Served from our own site. */
+@font-face {
+  font-family: "Gasoek One";
+  src: url("../assets/fonts/gasoek-one.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}

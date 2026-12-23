@@ -1,0 +1,13 @@
+.px-b { fill: var(--imp-body); }
+.px-d { fill: var(--imp-shade); }
+.px-h { fill: var(--imp-horn); }
+.px-w { fill: var(--imp-white); }
+.px-p { fill: var(--color-ink); }
+.px-r { fill: var(--brand-red); }
+.px-g { fill: var(--prize-gold); }
+
+.imp--red { --imp-body: var(--imp-red); --imp-shade: var(--imp-red-shade); }
+.imp--blue { --imp-body: var(--imp-blue); --imp-shade: var(--imp-blue-shade); }
+.imp--violet { --imp-body: var(--imp-violet); --imp-shade: var(--imp-violet-shade); }
+.imp--orange { --imp-body: var(--imp-orange); --imp-shade: var(--imp-orange-shade); }
+.imp--bone { --imp-body: var(--imp-bone); --imp-shade: var(--imp-bone-shade); }

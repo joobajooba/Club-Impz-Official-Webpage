@@ -34,6 +34,7 @@ export const PREVIEW_HEADERS = { ...BASE_HEADERS, 'Content-Security-Policy': BUI
 export default defineConfig({
   plugins: [react()],
   publicDir: false, // public/ holds the old site's files; nothing in it belongs in this build
+  build: { assetsInlineLimit: 0 }, // small images stay real files: the security policy blocks inlined data: ones
   server: { host: HOST, port: 5173, strictPort: true, headers: { ...BASE_HEADERS, 'Content-Security-Policy': DEV_CSP } },
   preview: { host: HOST, port: 8080, strictPort: true, headers: PREVIEW_HEADERS },
 });
