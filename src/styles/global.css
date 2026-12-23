@@ -1,0 +1,28 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--menu-font);
+}
+
+body { overflow-x: hidden; }
+
+main {
+  padding-top: var(--navbar-full); /* content starts below the fixed navbar */
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.not-found { padding: 24px var(--edge-gap); }
+.not-found a { color: var(--color-text); }
+.not-found a:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }
