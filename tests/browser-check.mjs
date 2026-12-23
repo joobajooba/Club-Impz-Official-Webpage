@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { PREVIEW_HEADERS } from '../vite.config.js';
 import { PAGES } from '../src/siteMap.js';
+import { LINKS } from '../src/siteLinks.js';
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 8091;
@@ -139,7 +140,7 @@ try {
     assert.ok(Math.abs(m.panel - 1440 * 0.055) < 0.6, `panel ${m.panel}`);
     assert.equal(m.bottomLine, '3px');
     assert.equal(m.image, 'linear-gradient(90deg, rgb(241, 47, 56), rgb(35, 86, 246))'); // brand gradient
-    const [avatarRight, radius] = await js("[innerWidth-document.querySelector('.card-nav__avatar').getBoundingClientRect().right, getComputedStyle(document.querySelector('.card-nav__panel')).borderRadius]");
+    const [avatarRight, radius] = await js("[document.documentElement.clientWidth-document.querySelector('.card-nav__avatar').getBoundingClientRect().right, getComputedStyle(document.querySelector('.card-nav__panel')).borderRadius]");
     assert.ok(Math.abs(avatarRight - 28.8) < 0.6, `${avatarRight}`);
     const L = await logoBox();
     checkLogo(L, '1440');
@@ -158,14 +159,15 @@ try {
       const bar=document.querySelector('.card-nav__bar').getBoundingClientRect();
       return {labels:els.map(e=>e.getAttribute('aria-label')),boxes:els.map(e=>{const b=e.getBoundingClientRect();return [b.left,b.width,b.height,b.top+b.height/2]}),
       radii:els.map(e=>getComputedStyle(e).borderRadius),fills:els.map(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)'||getComputedStyle(e).backgroundImage!=='none'),
-      svgs:[...document.querySelectorAll('.card-nav__icon svg:not(.card-nav__menu-close)')].map(s=>s.getBoundingClientRect().width),barCy:bar.top+bar.height/2}})()`);
+      svgs:[...document.querySelectorAll('.card-nav__icon svg:not(.card-nav__menu-close)')].map(s=>s.getBoundingClientRect().width),barCy:bar.top+bar.height/2,
+      pageW:document.documentElement.clientWidth}})()`); // the long home page may show a scrollbar
     assert.deepEqual(r.labels, ['Settings', 'Home', 'Menu', 'Account menu']);
     r.boxes.forEach(([, w, h, cy]) => { assert.equal(w, 46); assert.equal(h, 46); assert.ok(Math.abs(cy - r.barCy) < 0.6, 'not vertically centred'); });
     assert.deepEqual(r.radii, ['5px', '5px', '5px', '5px']);
     assert.ok(r.fills.every(Boolean), 'a button has no fill');
     assert.deepEqual(r.svgs, [22, 22, 22]);
     const [last] = r.boxes.slice(-1);
-    assert.ok(Math.abs(1440 - (last[0] + last[1]) - 28.8) < 0.6, 'profile picture not 2% from the right');
+    assert.ok(Math.abs(r.pageW - (last[0] + last[1]) - 28.8) < 0.6, 'profile picture not 2% from the right');
     for (let i = 1; i < r.boxes.length; i++) assert.equal(Math.round(r.boxes[i][0] - r.boxes[i - 1][0] - 46), 16, 'gap');
   });
   await check('Home button goes home without a reload and shows as selected there', async () => {
@@ -322,6 +324,34 @@ try {
     await key('Escape', 'Escape', 27); await settle();
   });
 
+  console.log('Home page');
+  await check('hero title and its three buttons go to the right addresses', async () => {
+    await size(1440); await go('/');
+    assert.equal(await js("document.querySelector('h1').textContent"), 'Club Impz');
+    assert.deepEqual(await js("[...document.querySelectorAll('.hero .button')].map(a=>[a.textContent,a.getAttribute('href'),a.target])"),
+      [['Start Playing', LINKS.play, ''], ['Join the Community', LINKS.discord, '_blank'], ['View Collection', LINKS.collection, '_blank']]);
+    assert.ok(Object.values(LINKS).every(link => link.startsWith('https://')));
+    assert.deepEqual(await js("[...document.querySelectorAll('h2')].map(h=>h.textContent)"), ['What is Club Impz?', 'The Imp Collection']);
+  });
+  await check('heading font and gradient image load from our own site', async () => {
+    assert.ok(await js("document.fonts.ready.then(()=>[...document.fonts].some(f=>f.family.includes('Gasoek')&&f.status==='loaded'))"));
+    assert.ok(await js("performance.getEntriesByType('resource').some(r=>/hero-.*png/.test(r.name))"));
+    assert.deepEqual(await js('window.__csp'), []);
+  });
+  await check('"Mix the traits" draws nine new imps', async () => {
+    const grid = "document.querySelector('.mixer__grid').innerHTML";
+    const before = await js(grid);
+    await js("document.querySelector('.mixer button').click()"); await sleep(100);
+    assert.notEqual(await js(grid), before);
+    assert.equal(await js("document.querySelectorAll('.mixer__tile').length"), 9);
+  });
+  await check('home page never scrolls sideways (320, 390, 820, 1440, 3440px)', async () => {
+    for (const w of [320, 390, 820, 1440, 3440]) {
+      await size(w, 900, w < 900); await sleep(150);
+      assert.ok(await js("[...document.querySelectorAll('.home a, .home button, .home h1, .home h2, .home p')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})"), `${w}px`);
+    }
+  });
+
   console.log('Accounts (signed out, nothing submitted)');
   await size(1440); await go('/');
   const menuOpen = () => js("document.querySelector('.profile-menu').matches(':popover-open')");
@@ -339,7 +369,7 @@ try {
     await key('Escape', 'Escape', 27); await sleep(150);
     assert.equal(await menuOpen(), false, 'Escape');
     await clickEl('.card-nav__avatar'); await sleep(150);
-    await clickAt(400, 600); await sleep(150);
+    await clickAt(1100, 300); await sleep(150); // empty part of the hero, away from its buttons
     assert.equal(await menuOpen(), false, 'outside click');
   });
   await check('profile menu by keyboard: Enter opens, Tab reaches Log In, Enter goes there without reload', async () => {
