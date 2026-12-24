@@ -9,7 +9,7 @@ status: v4-accounts-stage-1
 
 # Club Impz website
 
-A React site with a fixed navbar. The **Menu** icon opens four cards of links over the page. Every page is blank for now.
+A React site with a fixed navbar. The **Menu** icon opens four cards of links over the page. The home page is built; the menu's pages are blank for now.
 
 ## Navbar
 
@@ -33,6 +33,19 @@ A React site with a fixed navbar. The **Menu** icon opens four cards of links ov
 - The card holding the current page gets the brand gradient, with white semi-bold text. The page's link is underlined and marked `aria-current="page"`.
 - Four cards in a row on laptops, 2 × 2 on tablets, stacked on phones.
 - The menu closes with the button, Escape, a click outside, or choosing a link.
+
+## Home page
+
+| Section | What it shows |
+| --- | --- |
+| Hero | The Implingz banner picture with the title in front, and three buttons: Start Playing, Join the Community, View Collection |
+| What is Club Impz? | Three pixel imps thinking about games, prizes and friends |
+| The Imp Collection | Nine pixel imps and a **Mix the traits** button |
+
+- **Button addresses:** all in `src/siteLinks.js`.
+- **Banner picture:** `src/assets/homepage_banner.webp`. To change it, replace that file, or point `--hero-image` in `variables.css` at a new one.
+- **Pixel imps:** stand-ins drawn in `src/components/PixelImp/sprites.js`, not real Implingz.
+- **Heading font:** Gasoek One, free to use (Open Font License), served from our own site.
 
 ## Player accounts (Stage 1)
 

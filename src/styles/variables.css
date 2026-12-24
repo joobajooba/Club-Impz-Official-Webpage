@@ -37,4 +37,39 @@
   --color-error: #FF8A8A;
   --color-success: #8FE3A8;
   --menu-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Page sections */
+  --font-display: "Gasoek One", Impact, "Arial Black", sans-serif; /* chunky, like the logo's letters */
+  --hero-image: url("../assets/homepage_banner.webp"); /* the big picture at the top of the home page */
+  --scene-image: url("../assets/pixel_gradient.png");  /* behind the three pixel imps */
+  --hero-height: calc(clamp(460px, 68svh, 720px) - 84px); /* below the navbar */
+  --hero-height-phone: calc(210px + 41.5vw);
+  --page-width: 1240px;
+  --page-gap: max(20px, 5vw);         /* least space at the sides of the page */
+  --section-gap: clamp(56px, 8vw, 112px);   /* space inside a section, above and below */
+  --section-split: clamp(20px, 3vw, 40px);  /* strip of page colour between sections */
+  --color-band: #29272F;              /* background of the sections */
+  --color-ink: #14121C;               /* title shadow, dark buttons */
+  --color-ink-hover: #2B2838;
+  --color-light: #FFFFFF;             /* main hero button */
+  --color-light-hover: #FFE3E5;
+  --pixel: 4px;                       /* step size of the pixel-cut corners */
+
+  /* Pixel imps */
+  --imp-red: #F12F38;
+  --imp-red-shade: #A81C2C;
+  --imp-blue: #2356F6;
+  --imp-blue-shade: #1737A8;
+  --imp-violet: #A23FC4;
+  --imp-violet-shade: #6B2389;
+  --imp-orange: #FF8A3D;
+  --imp-orange-shade: #B9501A;
+  --imp-bone: #F1E6D8;
+  --imp-bone-shade: #A99C90;
+  --imp-horn: #FFD9A0;
+  --imp-white: #FFFFFF;
+  --imp-tile-warm: #4A1B2C;
+  --imp-tile-cool: #1B2550;
+  --imp-tile-dusk: #38204F;
+  --prize-gold: #F2A900;
 }
