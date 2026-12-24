@@ -45,7 +45,6 @@
   display: flex;
   min-height: var(--hero-height);
   background: var(--hero-image) center / cover;
-  image-rendering: pixelated; /* keeps the small gradient image's squares crisp; remove for real artwork */
 }
 
 .hero__inner,
@@ -118,7 +117,7 @@
   --pixel: 8px;
   display: block;
   width: 100%;
-  background: var(--hero-image) center / cover;
+  background: var(--scene-image) center / cover;
   image-rendering: pixelated;
 }
 
@@ -149,8 +148,9 @@
 
 @media (max-width: 600px) {
   .hero { min-height: var(--hero-height-phone); }
-  .hero__inner { gap: 24px; padding-block: 28px 32px; }
-  .hero__title { font-size: 24vw; }
+  .hero__inner { gap: 18px; padding-block: 28px 20px; }
+  .hero__title { font-size: 15vw; white-space: nowrap; } /* one line, so the imps' faces show above it */
+  .hero__title br { display: none; }
   .hero__buttons { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; } /* main button on top, two below */
   .hero__buttons .button { min-height: 48px; padding: 8px 10px; font-size: 1rem; }
   .hero__buttons .button:first-child { grid-column: 1 / -1; font-size: 1.2rem; }
@@ -162,6 +162,9 @@
 /* Big text or roomy spacing on a phone: one button per row, so none is squeezed. */
 @media (max-width: 600px) {
   :root:is([data-text-size='large'], [data-text-size='xlarge'], [data-spacing='roomy']) .hero__buttons { grid-template-columns: minmax(0, 1fr); }
+  /* Roomy letters make the one-line title wider than the phone: back to two lines. */
+  :root[data-spacing='roomy'] .hero__title { white-space: normal; }
+  :root[data-spacing='roomy'] .hero__title br { display: revert; }
 }
 
 /* The easy-to-read font is lighter than the chunky heading font, so it goes bold. */

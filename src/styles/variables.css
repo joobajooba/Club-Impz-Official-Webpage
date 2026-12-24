@@ -41,6 +41,8 @@
   --color-success: #8FE3A8;
   --menu-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --switch-off: #52525B;
+  --slider-fill: #FFFFFF;  /* volume slider: filled part and handle */
+  --slider-track: #52525B; /* volume slider: unfilled part, dim so the level stands out */
   --control-bg: #383838;     /* unselected choices and plain buttons inside cards */
   --control-hover: #444444;
   --choice-selected-bg: #E4E4E7; /* chosen option in a row of choices */
@@ -50,7 +52,8 @@
 
   /* Page sections */
   --font-display: "Gasoek One", Impact, "Arial Black", sans-serif; /* chunky, like the logo's letters */
-  --hero-image: url("../assets/hero.png"); /* swap this file for real artwork later */
+  --hero-image: url("../assets/homepage_banner.webp"); /* the big picture at the top of the home page */
+  --scene-image: url("../assets/pixel_gradient.png");  /* behind the three pixel imps */
   --hero-height: calc(clamp(460px, 68svh, 720px) - 84px); /* below the navbar */
   --hero-height-phone: calc(210px + 41.5vw);
   --page-width: 1240px;
@@ -108,6 +111,8 @@
   --nav-button-bg: #ECECEF;
   --nav-button-hover: #DDDDE2;
   --switch-off: #8A8A93;
+  --slider-fill: #18181B;
+  --slider-track: #C4C4CC;
   --control-bg: #FFFFFF;
   --control-hover: #F4F4F6;
   --color-band: #E9E7EF;     /* home page sections */
@@ -140,6 +145,8 @@
   --separator: #FFFFFF;
   --outline-color: #FFFFFF;
   --switch-off: #000000;
+  --slider-fill: #FFFFFF;
+  --slider-track: #808080;
   --brand-gradient: linear-gradient(90deg, #C8101A, #1238C8); /* darker ends: white text stays readable */
 }
 
@@ -167,6 +174,8 @@
   --separator: #000000;
   --outline-color: #000000;
   --switch-off: #FFFFFF;
+  --slider-fill: #000000;
+  --slider-track: #767676;
 }
 
 :root[data-transparency='reduce'] {
