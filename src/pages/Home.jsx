@@ -89,7 +89,7 @@ export default function Home() {
           <div className="section__text">
             <h2 id="about-title">What is Club Impz?</h2>
             <p>
-              Club Impz is building a social gaming platform for the Implingz collection. It’s a place for
+              Club Impz is a social gaming platform for the Implingz collection. It’s a place for
               the community to grow, with fun games to play, prizes to win and friends to make along the way.
             </p>
             <a className="button button--brand pixel-corners" href={LINKS.discord} {...NEW_TAB}>Join the Community</a>

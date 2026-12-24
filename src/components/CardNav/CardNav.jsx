@@ -190,14 +190,6 @@ export default function CardNav() {
       data-panel={panel ?? undefined}
       data-shown={shown || open ? '' : undefined}
     >
-      {/* The brand gradient, for painting a selected button's symbol (see .card-nav__icon in CardNav.css).
-          userSpaceOnUse: straight lines like ☰ have no height, which would hide a box-sized gradient. */}
-      <svg className="card-nav__defs" aria-hidden="true" focusable="false">
-        <linearGradient id="nav-symbol-gradient" gradientUnits="userSpaceOnUse" x1="2" y1="12" x2="22" y2="12">
-          <stop offset="0" />
-          <stop offset="1" />
-        </linearGradient>
-      </svg>
       <nav ref={panelRef} className="card-nav__panel" aria-label="Main">
         <div ref={barRef} className="card-nav__bar">
           {/* The logo is the home link; NavLink marks it aria-current="page" on the home page. */}

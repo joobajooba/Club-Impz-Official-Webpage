@@ -28,10 +28,25 @@ export const MENU = [
     ],
   },
   {
+    label: 'Stores',
+    links: [
+      { label: 'Official Store', path: '/stores/official-store' },
+      { label: 'Imp Coin Vendor', path: '/stores/imp-coin-vendor' },
+    ],
+  },
+  {
     label: 'Contact Us',
     links: [
       { label: 'Mail Us', path: '/contact/mail-us' },
       { label: 'Official Discord Server', path: '/contact/discord' },
+    ],
+  },
+  {
+    label: 'Lore',
+    links: [
+      { label: 'Planet XYZ', path: '/lore/planet-xyz' },
+      { label: 'Imp Races/Biomes', path: '/lore/imp-races-biomes' },
+      { label: 'Imp Characters', path: '/lore/imp-characters' },
     ],
   },
 ];

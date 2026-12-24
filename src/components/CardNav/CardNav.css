@@ -76,20 +76,11 @@
 
 .card-nav__icon:hover { background: var(--nav-button-hover); }
 
-/* Selected: open panel, or the page you're on. The symbol itself turns to the brand gradient. */
-.card-nav__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.card-nav__defs stop:first-child { stop-color: var(--brand-red); }
-.card-nav__defs stop:last-child { stop-color: var(--brand-blue); }
-
-.card-nav__icon[aria-expanded='true'] svg *,
-.card-nav__icon[aria-current='page'] svg * { stroke: url(#nav-symbol-gradient); }
-
-/* High contrast: a thin gradient symbol is too faint, so the button fills instead. */
-:root[data-contrast='on'] .card-nav__icon:is([aria-expanded='true'], [aria-current='page']) {
-  background: var(--brand-gradient);
-  color: var(--color-on-current);
+/* Selected: open panel, or the page you're on. Flat grey, like a chosen option in Settings. */
+.card-nav__icon:is([aria-expanded='true'], [aria-current='page']) {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-text);
 }
-:root[data-contrast='on'] .card-nav__icon:is([aria-expanded='true'], [aria-current='page']) svg * { stroke: currentColor; }
 
 .card-nav__avatar { background: var(--color-placeholder); }
 .card-nav__avatar:hover { filter: brightness(1.15); }
@@ -136,6 +127,11 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--card-gap);
+}
+
+/* The menu's six cards: two rows of three (Settings keeps its four in one row). */
+@media (min-width: 1025px) {
+  .card-nav[data-panel='menu'] .card-nav__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .card-nav__card {
@@ -217,7 +213,7 @@
 .card-nav__link:hover .card-nav__arrow-icon--in,
 .card-nav__link:focus-visible .card-nav__arrow-icon--in { transform: translate(0, 0); }
 
-/* Tablet: 2 x 2 */
+/* Tablet: two columns */
 @media (max-width: 1024px) {
   .card-nav__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

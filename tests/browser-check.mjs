@@ -176,14 +176,18 @@ try {
     await clickEl('[aria-label=Home]'); await settle();
     assert.equal(await js('location.pathname'), '/');
     assert.equal(await js('window.__noReload'), true);
-    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Home] path')).stroke"), 'url("#nav-symbol-gradient")', 'symbol not gradient');
-    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Home]')).backgroundImage"), 'none', 'button filled');
+    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Home] path')).stroke"), 'rgb(24, 24, 27)', 'symbol not flat dark');
+    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Home]')).backgroundColor"), 'rgb(228, 228, 231)', 'button not light grey');
+    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Home]')).backgroundImage"), 'none', 'gradient on button');
   });
   await check('card links start level under every title (no auto top margin)', async () => {
     await clickEl('.card-nav__menu'); await settle();
-    const tops = await js("[...document.querySelectorAll('.card-nav__links')].map(u=>Math.round(u.getBoundingClientRect().top))");
-    assert.equal(new Set(tops).size, 1, `tops ${tops}`);
-    assert.deepEqual(await js("[...document.querySelectorAll('.card-nav__label')].map(l=>l.textContent)"), ['Information', 'Club Tools', 'The Community', 'Contact Us']);
+    // Each row of cards (title tops level) has its links level too.
+    const rows = await js("[...document.querySelectorAll('.card-nav__card')].map(c=>[Math.round(c.getBoundingClientRect().top),Math.round(c.querySelector('.card-nav__links').getBoundingClientRect().top)])");
+    const byRow = Object.groupBy(rows, ([cardTop]) => cardTop);
+    for (const row of Object.values(byRow)) assert.equal(new Set(row.map(([, linkTop]) => linkTop)).size, 1, `tops ${rows}`);
+    assert.equal(Object.keys(byRow).length, 2, 'two rows of three');
+    assert.deepEqual(await js("[...document.querySelectorAll('.card-nav__label')].map(l=>l.textContent)"), ['Information', 'Club Tools', 'The Community', 'Stores', 'Contact Us', 'Lore']);
     await key('Escape', 'Escape', 27); await settle();
   });
   await check('opens over the page without moving it; gradient line on the expanded bottom', async () => {
@@ -285,7 +289,7 @@ try {
   });
 
   console.log('Widths');
-  for (const [w, h, cols] of [[320, 568, 1], [390, 844, 1], [820, 1180, 2], [1440, 900, 4], [3440, 1440, 4]]) {
+  for (const [w, h, cols] of [[320, 568, 1], [390, 844, 1], [820, 1180, 2], [1440, 900, 3], [3440, 1440, 3]]) {
     await check(`${w}px: ${cols} card column(s), navbar height re-measured, logo clear (menu closed + open)`, async () => {
       await size(w, h, w < 900);
       await go('/'); await sleep(300);
@@ -465,7 +469,7 @@ try {
     assert.equal(await panelOf(), 'settings');
     assert.deepEqual(await titles(), ['Colours', 'Fonts', 'Sounds', 'Other']);
     assert.equal(await js("document.querySelector('[aria-label=Settings]').getAttribute('aria-expanded')"), 'true');
-    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Settings] path')).stroke"), 'url("#nav-symbol-gradient")', 'symbol not gradient');
+    assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Settings] path')).stroke"), 'rgb(24, 24, 27)', 'symbol not flat');
     assert.equal(await js("getComputedStyle(document.querySelector('[aria-label=Menu] path')).stroke"), 'rgb(244, 244, 245)', 'unselected Menu changed');
     assert.match(await js("getComputedStyle(document.querySelector('.settings-card')).backgroundColor"), /^rgb\((42, 42, 42|49, 49, 49)\)$/, 'not the menu card style'); // card or card hover
   });
@@ -478,7 +482,7 @@ try {
     await settle();
     const after = (await metrics()).panel;
     assert.ok(Math.abs(mid - before) > 1 && Math.abs(mid - after) > 1, `no in-between height: ${before} → ${mid} → ${after}`);
-    assert.deepEqual(await titles(), ['Information', 'Club Tools', 'The Community', 'Contact Us']);
+    assert.deepEqual(await titles(), ['Information', 'Club Tools', 'The Community', 'Stores', 'Contact Us', 'Lore']);
     assert.equal(await js("document.querySelector('[aria-label=Settings]').getAttribute('aria-expanded')"), 'false');
     await clickEl('[aria-label=Settings]'); await settle();
     assert.equal(await panelOf(), 'settings');
