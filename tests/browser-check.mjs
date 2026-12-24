@@ -320,9 +320,9 @@ try {
     assert.ok(Object.values(LINKS).every(link => link.startsWith('https://')));
     assert.deepEqual(await js("[...document.querySelectorAll('h2')].map(h=>h.textContent)"), ['What is Club Impz?', 'The Imp Collection']);
   });
-  await check('heading font and gradient image load from our own site', async () => {
+  await check('heading font and banner picture load from our own site', async () => {
     assert.ok(await js("document.fonts.ready.then(()=>[...document.fonts].some(f=>f.family.includes('Gasoek')&&f.status==='loaded'))"));
-    assert.ok(await js("performance.getEntriesByType('resource').some(r=>/hero-.*png/.test(r.name))"));
+    assert.ok(await js("performance.getEntriesByType('resource').some(r=>/homepage_banner-.*webp/.test(r.name))"));
     assert.deepEqual(await js('window.__csp'), []);
   });
   await check('"Mix the traits" draws nine new imps', async () => {

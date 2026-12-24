@@ -44,7 +44,6 @@
   display: flex;
   min-height: var(--hero-height);
   background: var(--hero-image) center / cover;
-  image-rendering: pixelated; /* keeps the small gradient image's squares crisp; remove for real artwork */
 }
 
 .hero__inner,
@@ -115,7 +114,7 @@
   --pixel: 8px;
   display: block;
   width: 100%;
-  background: var(--hero-image) center / cover;
+  background: var(--scene-image) center / cover;
   image-rendering: pixelated;
 }
 
@@ -146,8 +145,9 @@
 
 @media (max-width: 600px) {
   .hero { min-height: var(--hero-height-phone); }
-  .hero__inner { gap: 24px; padding-block: 28px 32px; }
-  .hero__title { font-size: 24vw; }
+  .hero__inner { gap: 18px; padding-block: 28px 20px; }
+  .hero__title { font-size: 15vw; white-space: nowrap; } /* one line, so the imps' faces show above it */
+  .hero__title br { display: none; }
   .hero__buttons { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; } /* main button on top, two below */
   .hero__buttons .button { min-height: 48px; padding: 8px 10px; font-size: 1rem; }
   .hero__buttons .button:first-child { grid-column: 1 / -1; font-size: 1.2rem; }
