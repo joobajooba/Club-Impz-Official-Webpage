@@ -69,6 +69,7 @@ function Volume() {
         max="100"
         step="5"
         value={volume}
+        style={{ '--level': volume / 100 }} /* set through the DOM, which the security policy allows */
         aria-valuetext={`${volume}%`}
         onChange={event => setSetting('volume', Number(event.target.value))}
       />

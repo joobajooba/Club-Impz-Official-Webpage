@@ -133,9 +133,30 @@ input:checked + .settings__switch .settings__tick { display: block; }
   width: 100%;
   min-height: 44px;
   margin: 0;
-  accent-color: var(--brand-red);
+  appearance: none;
+  background: transparent;
   cursor: pointer;
+  --thumb: 20px;
+  /* --level (0 to 1) is set by SettingsCards.jsx; the fill ends under the handle's centre. */
+  --filled: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--level, 1));
 }
+.settings__slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--slider-fill) var(--filled), var(--slider-track) var(--filled));
+}
+.settings__slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--slider-fill);
+}
+.settings__slider::-moz-range-track { height: 6px; border-radius: 3px; background: var(--slider-track); }
+.settings__slider::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--slider-fill); }
+.settings__slider::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--slider-fill); }
 
 .settings__button {
   min-height: 44px;

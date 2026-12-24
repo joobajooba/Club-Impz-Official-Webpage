@@ -342,6 +342,12 @@ try {
     assert.ok(await js("performance.getEntriesByType('resource').some(r=>/homepage_banner-.*webp/.test(r.name))"));
     assert.deepEqual(await js('window.__csp'), []);
   });
+  await check('banner picture behind the Club Impz title and the three buttons', async () => {
+    assert.match(await js("getComputedStyle(document.querySelector('.hero')).backgroundImage"), /homepage_banner-.*\.webp/);
+    const front = await js(`[...document.querySelectorAll('.hero__title, .hero__buttons .button')].map(e=>{const r=e.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e.contains(hit)})`);
+    assert.deepEqual(front, [true, true, true, true]);
+  });
   await check('"Mix the traits" draws nine new imps', async () => {
     const grid = "document.querySelector('.mixer__grid').innerHTML";
     const before = await js(grid);
@@ -541,6 +547,13 @@ try {
     await toggle('Reduce motion');
     await js("document.querySelector('.settings__slider').focus()"); await key('ArrowLeft', 'ArrowLeft', 37); await key('ArrowLeft', 'ArrowLeft', 37);
     assert.equal((await saved()).volume, 90);
+    // Chrome can't report a slider's inner parts, so check what paints them: white fill/handle, dim grey rest, no red.
+    const slider = () => js(`(()=>{const e=document.querySelector('.settings__slider'),v=n=>getComputedStyle(e).getPropertyValue(n).trim();
+      return {fill:v('--slider-fill'),track:v('--slider-track'),level:e.style.getPropertyValue('--level'),look:getComputedStyle(e).appearance,accent:getComputedStyle(e).accentColor}})()`);
+    assert.deepEqual(await slider(), { fill: '#fff', track: '#52525b', level: '0.9', look: 'none', accent: 'auto' });
+    await js("ClubSettings.set('theme','light')");
+    assert.equal((await slider()).fill, '#18181b', 'slider vanishes in light');
+    await js("ClubSettings.set('theme','dark')");
     assert.equal(await js("document.querySelector('.settings__value').textContent"), '90%');
     assert.equal(await panelOf(), 'settings', 'panel closed while changing settings');
     assert.equal(await js("document.querySelectorAll('audio, video').length"), 0, 'audio added');
