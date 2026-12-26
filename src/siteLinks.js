@@ -3,4 +3,5 @@ export const LINKS = {
   play: 'https://play.impz.club',
   discord: 'https://discord.gg/KgAPCevjtV',
   collection: 'https://opensea.io/collection/implingz',
+  x: 'https://x.com/StudioImpz',
 };

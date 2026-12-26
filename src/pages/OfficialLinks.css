@@ -59,6 +59,10 @@
   height: var(--logo-share, 55%);
   object-fit: contain;
 }
+/* One-colour logos (X): white on the dark themes, black on the light ones. */
+.link-tile__logo--light-theme,
+:root[data-theme='light'] .link-tile__logo--dark-theme { display: none; }
+:root[data-theme='light'] .link-tile__logo--light-theme { display: block; }
 
 .link-tile__name { font-size: 0.875rem; font-weight: 600; }
 

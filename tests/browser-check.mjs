@@ -1075,16 +1075,17 @@ try {
   const focusedTile = () => js("document.activeElement.classList.contains('link-tile') ? document.activeElement.textContent : document.activeElement.tagName");
   await size(1440, 900);
 
-  await check('Official Links: title, intro, Discord and OpenSea logos side by side, same size, centred, from our own site', async () => {
+  await check('Official Links: title, intro, Discord, OpenSea and X logos side by side, same size, centred, from our own site', async () => {
     await go(OL);
     assert.equal(await js('document.title'), 'Official Links | Club Impz');
     assert.equal(await js("document.querySelector('h1').textContent"), 'Official Links');
     assert.equal(await js("document.querySelector('.links-page__intro').textContent"), 'These are the only official Club Impz links. Select a logo to visit.');
-    const r = await js(`(()=>{const tiles=[...document.querySelectorAll('.link-tile')];return tiles.map(t=>{const sq=t.querySelector('.link-tile__square'),img=t.querySelector('img'),b=sq.getBoundingClientRect(),i=img.getBoundingClientRect(),cs=getComputedStyle(sq);
+    const r = await js(`(()=>{const tiles=[...document.querySelectorAll('.link-tile')];return tiles.map(t=>{const sq=t.querySelector('.link-tile__square'),img=[...t.querySelectorAll('img')].find(i=>i.checkVisibility()),b=sq.getBoundingClientRect(),i=img.getBoundingClientRect(),cs=getComputedStyle(sq);
       return {name:t.querySelector('.link-tile__name').textContent,src:img.src,loaded:img.complete&&img.naturalWidth>0,w:b.width,h:b.height,top:Math.round(b.top),left:b.left,right:b.right,
         radius:cs.borderRadius,border:cs.borderTopWidth+' '+cs.borderTopStyle,fit:getComputedStyle(img).objectFit,
         gaps:[i.left-b.left,b.right-i.right,i.top-b.top,b.bottom-i.bottom].map(Math.round),nameBelow:t.querySelector('.link-tile__name').getBoundingClientRect().top>=b.bottom}})})()`);
-    assert.deepEqual(r.map(t => t.name), ['Discord', 'OpenSea']);
+    assert.deepEqual(r.map(t => t.name), ['Discord', 'OpenSea', 'X']);
+    assert.ok(r[2].src.includes('x-logo-white'), 'X should be white on the dark theme');
     for (const t of r) {
       assert.ok(t.loaded, `${t.name} logo did not load`);
       assert.ok(t.src.startsWith(BASE + '/assets/') && t.src.endsWith('.svg'), `${t.name} logo not served from our site: ${t.src}`);
@@ -1092,16 +1093,16 @@ try {
       assert.ok(t.gaps[0] === t.gaps[1] && t.gaps[2] === t.gaps[3], `${t.name} logo not centred ${t.gaps}`);
       assert.ok(t.nameBelow, `${t.name} name not under the square`);
     }
-    assert.equal(r[0].top, r[1].top, 'not side by side');
+    assert.ok(r.every(t => t.top === r[0].top), 'not side by side');
     const cw = await js('document.documentElement.clientWidth');
-    assert.ok(Math.abs(r[0].left - (cw - r[1].right)) < 1, 'not centred');
+    assert.ok(Math.abs(r[0].left - (cw - r[2].right)) < 1, 'not centred');
     assert.deepEqual(await js('window.__csp'), []);
   });
 
   await check('Official Links pop-up: right name and full address for each logo; Continue opens it in a new tab and closes', async () => {
     // Catch the new-tab link instead of really leaving (no outside sites are visited by these checks).
     await js("window.__opened=null;document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a){window.__opened=[a.href,a.target,a.rel];e.preventDefault()}},true)");
-    for (const [name, href] of [['Discord', 'https://discord.gg/KgAPCevjtV'], ['OpenSea', 'https://opensea.io/collection/implingz']]) {
+    for (const [name, href] of [['Discord', 'https://discord.gg/KgAPCevjtV'], ['OpenSea', 'https://opensea.io/collection/implingz'], ['X', 'https://x.com/StudioImpz']]) {
       await focusTile(name); await clickTile(name); await sleep(300);
       assert.ok(await leavingOpen(), `${name} did not open the pop-up`);
       const p = await js("(()=>{const d=document.querySelector('.leaving');return {title:d.querySelector('h2').textContent,text:d.querySelector('.leaving__text').textContent,addr:d.querySelector('.leaving__address').textContent,buttons:[...d.querySelectorAll('button, a')].map(b=>b.firstChild.textContent)}})()");
@@ -1135,11 +1136,15 @@ try {
   });
 
   for (const [w, h, mobile, square] of [[320, 700, true, 110], [390, 844, true, 110], [820, 1180, true, 140], [1440, 900, false, 140], [3440, 1440, false, 140]]) {
-    await check(`Official Links at ${w}px: ${square}px squares side by side, no sideways scrolling, pop-up fits`, async () => {
+    await check(`Official Links at ${w}px: ${square}px squares, ${w < 500 ? 'X centred on a second row' : 'side by side'}, no sideways scrolling, pop-up fits`, async () => {
       await size(w, h, mobile); await go(OL);
-      const r = await js("(()=>{const s=[...document.querySelectorAll('.link-tile__square')].map(e=>e.getBoundingClientRect());return {sizes:s.map(b=>[b.width,b.height]),tops:s.map(b=>Math.round(b.top)),sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,iw:innerWidth}})()");
-      assert.deepEqual(r.sizes, [[square, square], [square, square]]);
-      assert.equal(r.tops[0], r.tops[1], 'not side by side');
+      const r = await js("(()=>{const s=[...document.querySelectorAll('.link-tile__square')].map(e=>e.getBoundingClientRect());return {sizes:s.map(b=>[b.width,b.height]),tops:s.map(b=>Math.round(b.top)),mids:s.map(b=>b.left+b.width/2),sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,iw:innerWidth}})()");
+      assert.deepEqual(r.sizes, [[square, square], [square, square], [square, square]]);
+      assert.equal(r.tops[0], r.tops[1], 'Discord and OpenSea not side by side');
+      if (w < 500) {
+        assert.ok(r.tops[2] > r.tops[0], 'X should wrap to a second row');
+        assert.ok(Math.abs(r.mids[2] - r.cw / 2) < 1, 'X not centred');
+      } else assert.equal(r.tops[2], r.tops[0], 'X not on the same row');
       assert.ok(r.sw <= r.cw && r.iw === r.cw, `scrolls sideways (${r.sw})`);
       await clickTile('OpenSea'); await sleep(300);
       assert.ok(await js("(()=>{const b=document.querySelector('.leaving').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth})()"), 'pop-up too wide');
@@ -1152,7 +1157,8 @@ try {
     await go(OL);
     const look = async () => (await sleep(400), js(`(()=>{const sq=document.querySelector('.link-tile__square'),cs=getComputedStyle(sq);
       return {bg:cs.backgroundColor,border:cs.borderTopColor,name:getComputedStyle(document.querySelector('.link-tile__name')).color,size:getComputedStyle(document.querySelector('.link-tile__name')).fontSize,
-      logos:[...document.querySelectorAll('.link-tile img')].map(i=>i.naturalWidth>0&&getComputedStyle(i).opacity==='1'&&getComputedStyle(i).filter==='none')}})()`)); // 400ms: colours fade
+      logos:[...document.querySelectorAll('.link-tile img')].filter(i=>i.checkVisibility()).map(i=>i.naturalWidth>0&&getComputedStyle(i).opacity==='1'&&getComputedStyle(i).filter==='none'),
+      x:[...document.querySelectorAll('.link-tile img')].find(i=>i.checkVisibility()&&i.src.includes('x-logo')).src}})()`)); // 400ms: colours fade
     const rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
     const lum = c => { const [r, g, b] = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
@@ -1160,10 +1166,12 @@ try {
     for (const [theme, contrast] of [['dark', 'off'], ['light', 'off'], ['dark', 'on'], ['light', 'on']]) {
       await js(`ClubSettings.reset();ClubSettings.set('theme','${theme}');ClubSettings.set('contrast','${contrast}')`);
       const r = await look();
-      assert.deepEqual(r.logos, [true, true], `${theme}/${contrast} logo faded or hidden`);
+      assert.deepEqual(r.logos, [true, true, true], `${theme}/${contrast} logo faded, hidden or doubled`);
+      const xColour = r.x.includes('x-logo-white') ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)';
+      assert.ok(ratio(xColour, r.bg) >= 3, `${theme}/${contrast} X logo only ${ratio(xColour, r.bg).toFixed(2)}:1`);
       // The logos' main colours (Discord blurple, OpenSea blue) against the square: at least 3:1 for graphics.
       const logo = Math.min(ratio('rgb(88, 101, 242)', r.bg), ratio('rgb(0, 134, 255)', r.bg));
-      report.push(`${theme}${contrast === 'on' ? '+HC' : ''} logos ${logo.toFixed(2)}:1, name ${ratio(r.name, r.bg).toFixed(2)}:1`);
+      report.push(`${theme}${contrast === 'on' ? '+HC' : ''} logos ${logo.toFixed(2)}:1, X ${ratio(xColour, r.bg).toFixed(2)}:1, name ${ratio(r.name, r.bg).toFixed(2)}:1`);
       assert.ok(logo >= 3, `${theme}/${contrast} logos only ${logo.toFixed(2)}:1`);
       assert.ok(ratio(r.name, await js("getComputedStyle(document.body).backgroundColor")) >= 4.5, 'name hard to read');
       if (contrast === 'on') assert.ok(ratio(r.border, r.bg) >= 3, 'square edge hard to see');

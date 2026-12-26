@@ -4,14 +4,18 @@ import Dialog from '../components/Dialog/Dialog.jsx';
 import { LINKS } from '../siteLinks.js';
 import discordLogo from '../assets/logos/discord-symbol-blurple.svg';
 import openseaLogo from '../assets/logos/opensea-mark-circle-blue.svg';
+import xLogoWhite from '../assets/logos/x-logo-white.svg'; // from X's official logo pack
+import xLogoBlack from '../assets/logos/x-logo-black.svg'; // the same shape in black, for the light theme
 import './Home.css'; // the shared .button and .rounded-corners styles
 import './OfficialLinks.css';
 
 // To add a link: put its address in src/siteLinks.js, its logo in src/assets/logos, then add a line here.
 // `size` is the logo's share of the square, to make different logo shapes look the same size.
+// `logoLight`: a second version for the light theme, for one-colour logos that would vanish on it.
 const OFFICIAL = [
   { name: 'Discord', href: LINKS.discord, logo: discordLogo, size: '58%' },
   { name: 'OpenSea', href: LINKS.collection, logo: openseaLogo, size: '52%' },
+  { name: 'X', href: LINKS.x, logo: xLogoWhite, logoLight: xLogoBlack, size: '42%' },
 ];
 
 export default function OfficialLinks() {
@@ -29,7 +33,10 @@ export default function OfficialLinks() {
             <button type="button" className="link-tile" onClick={() => setLeaving(link)}>
               <span className="link-tile__square">
                 {/* The size is set through the DOM, which the security policy allows. */}
-                <img className="link-tile__logo" src={link.logo} alt="" style={{ '--logo-share': link.size }} draggable="false" />
+                <img className={`link-tile__logo${link.logoLight ? ' link-tile__logo--dark-theme' : ''}`} src={link.logo} alt="" style={{ '--logo-share': link.size }} draggable="false" />
+                {link.logoLight && (
+                  <img className="link-tile__logo link-tile__logo--light-theme" src={link.logoLight} alt="" style={{ '--logo-share': link.size }} draggable="false" />
+                )}
               </span>
               <span className="link-tile__name">{link.name}</span>
             </button>
