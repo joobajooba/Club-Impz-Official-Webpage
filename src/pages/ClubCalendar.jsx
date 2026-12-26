@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import usePageTitle from './usePageTitle.js';
+import Dialog from '../components/Dialog/Dialog.jsx';
 import { EVENTS } from '../events.js';
 import {
   byDay, clock, dayKey, fullDate, googleLink, localTime, monthGrid, monthKey, monthTitle,
@@ -39,23 +40,11 @@ export default function ClubCalendar() {
 
   // Pop-up: the events of one day; `chosen` is the one shown (null = choose from the list).
   const [popup, setPopup] = useState(null);
-  const dialogRef = useRef(null);
   const closeRef = useRef(null);
-  const returnTo = useRef(null);
-  const show = events => {
-    returnTo.current = document.activeElement;
-    setPopup({ events, chosen: events.length === 1 ? events[0] : null });
-  };
+  const show = events => setPopup({ events, chosen: events.length === 1 ? events[0] : null });
   const choose = event => {
     setPopup(p => ({ ...p, chosen: event }));
     requestAnimationFrame(() => closeRef.current?.focus()); // the chosen button is gone; keep focus in the pop-up
-  };
-  useEffect(() => {
-    if (popup && !dialogRef.current.open) dialogRef.current.showModal(); // Escape and focus trapping come with <dialog>
-  }, [popup]);
-  const closed = () => {
-    setPopup(null);
-    returnTo.current?.focus?.(); // back to where the visitor was
   };
 
   const chosen = popup?.chosen;
@@ -150,24 +139,18 @@ export default function ClubCalendar() {
         </aside>
       </div>
 
-      {/* Closes with ✕, Escape, or a click on the dimmed area around it (the <dialog> itself, outside the inner box). */}
-      <dialog
-        ref={dialogRef}
-        className="cal-dialog"
-        aria-labelledby="cal-dialog-title"
-        onClose={closed}
-        onClick={click => { if (click.target === click.currentTarget) dialogRef.current.close(); }}
-      >
+      {/* Closes with ✕, Escape or a click outside; focus returns to the event (see Dialog.jsx). */}
+      <Dialog open={!!popup} onClose={() => setPopup(null)} labelledBy="cal-dialog-title" className="cal-dialog">
         {popup && (
-          <div className="cal-dialog__inner">
-            <button ref={closeRef} type="button" className="cal-dialog__close" aria-label="Close" onClick={() => dialogRef.current.close()}>
+          <>
+            <button ref={closeRef} type="button" className="dialog__close cal-dialog__close" aria-label="Close" onClick={() => setPopup(null)}>
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
                 <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
               </svg>
             </button>
             {chosen ? (
               <>
-                <h2 id="cal-dialog-title" className="cal-dialog__title">{chosen.name}</h2>
+                <h2 id="cal-dialog-title" className="dialog__title cal-dialog__title">{chosen.name}</h2>
                 <dl className="cal-dialog__facts">
                   <dt>Date</dt><dd>{fullDate(chosen.start)}</dd>
                   <dt>Time</dt><dd>{timeGMT(chosen.start)}</dd>
@@ -181,7 +164,7 @@ export default function ClubCalendar() {
               </>
             ) : (
               <>
-                <h2 id="cal-dialog-title" className="cal-dialog__title">Events on {fullDate(popup.events[0].start)}</h2>
+                <h2 id="cal-dialog-title" className="dialog__title cal-dialog__title">Events on {fullDate(popup.events[0].start)}</h2>
                 <ul className="cal-dialog__choices">
                   {popup.events.map(event => (
                     <li key={event.id}>
@@ -194,9 +177,9 @@ export default function ClubCalendar() {
                 </ul>
               </>
             )}
-          </div>
+          </>
         )}
-      </dialog>
+      </Dialog>
     </div>
   );
 }

@@ -111,7 +111,9 @@
   --date-block-size: 56px;
   /* Gradient with a light shade on top, so the white date stays readable on the red end. */
   --date-block-bg: linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.18)), var(--brand-gradient);
-  --dialog-width: 460px;
+  --dialog-width: 460px;             /* pop-ups (components/Dialog) */
+  --dialog-radius: 10px;
+  --dialog-control: 44px;            /* the pop-up's ✕ */
   --dialog-backdrop: rgba(0, 0, 0, 0.6);
   --dialog-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 
@@ -119,6 +121,14 @@
   --faq-width: 800px;
   --faq-radius: 10px;
   --faq-link-line: var(--brand-red); /* underline under links in answers */
+
+  /* Official Links */
+  --link-tile-size: 140px;           /* logo squares */
+  --link-tile-size-phone: 110px;
+  --link-tile-radius: 5px;
+  --link-tile-gap: 32px;
+  --link-tile-border: rgba(255, 255, 255, 0.14);
+  --link-tile-border-hover: rgba(255, 255, 255, 0.32);
 }
 
 /* Phones: the gaps shrink first, then the buttons, never below 40px. */
@@ -155,6 +165,8 @@
   --choice-selected-text: #FFFFFF;
   --separator: rgba(0, 0, 0, 0.1);
   --cal-day-faded-bg: #F0F0F2;
+  --link-tile-border: rgba(0, 0, 0, 0.14);
+  --link-tile-border-hover: rgba(0, 0, 0, 0.32);
   --event-bg: #FFFFFF;
   --event-hover: #F4F4F6;
   --dialog-backdrop: rgba(24, 24, 27, 0.45);
@@ -191,6 +203,8 @@
   --cal-day-faded-bg: #000000;
   --cal-today-width: 4px;            /* every box has an edge here, so today's is thicker */
   --faq-link-line: currentColor;
+  --link-tile-border: var(--outline-color);
+  --link-tile-border-hover: var(--outline-color);
   --event-bg: #000000;
   --event-hover: #262626;
   --date-block-bg: var(--brand-gradient);

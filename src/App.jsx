@@ -5,6 +5,7 @@ import Home from './pages/Home.jsx';
 import BlankPage from './pages/BlankPage.jsx';
 import ClubCalendar from './pages/ClubCalendar.jsx';
 import Faqs from './pages/Faqs.jsx';
+import OfficialLinks from './pages/OfficialLinks.jsx';
 import NotFound from './pages/NotFound.jsx';
 import SignUp from './pages/SignUp.jsx';
 import LogIn from './pages/LogIn.jsx';
@@ -15,7 +16,7 @@ import LegalDraft from './pages/LegalDraft.jsx';
 import { PAGES } from './siteMap.js';
 
 // Menu pages that have been built; the rest show a blank page for now.
-const BUILT = { '/community/club-calendar': <ClubCalendar />, '/info/faqs': <Faqs /> };
+const BUILT = { '/community/club-calendar': <ClubCalendar />, '/info/faqs': <Faqs />, '/info/official-links': <OfficialLinks /> };
 
 export default function App() {
   const { pathname } = useLocation();

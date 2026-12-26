@@ -44,10 +44,13 @@ Saved only in the visitor's browser (no account needed). Defined, checked and ap
 | Information | Meet the Team, Official Links, FAQs, News |
 | Club Tools | 3D Models, Imp Customisation, Implingz Collection, Imp Coin Market |
 | The Community | Members, Hall of Fame, Club Calendar, Previous Events |
-| Contact Us | Mail Us, Official Discord Server |
+| Stores | Official Store, Imp Coin Vendor |
+| Contact Us | Mail Us, Official Discord Server (opens the Discord invite in a new tab) |
+| Lore | Planet XYZ, Imp Races/Biomes, Imp Characters |
 
 - The card holding the current page gets the brand gradient, with white semi-bold text. The page's link is underlined and marked `aria-current="page"`.
-- Four cards in a row on laptops, 2 × 2 on tablets, stacked on phones.
+- Two rows of three on laptops, two columns on tablets, stacked on phones.
+- A link with `href` instead of `path` in `src/siteMap.js` goes to another website in a new tab.
 - The menu closes with the button, Escape, a click outside, or choosing a link.
 
 ## Home page
@@ -86,6 +89,15 @@ The page at `/community/club-calendar` (menu: The Community). A month calendar w
 The page at `/info/faqs` (menu: Information). Questions sit in groups; each opens its answer under it, and several can be open at once.
 
 **To change the questions**, edit `src/faqs.js`. An answer is a list of pieces: plain text, `{ text, href }` for another website (opens in a new tab) or `{ text, to }` for a page on this site. `list` adds bullet points. Copy a block to add a question or a group.
+
+## Official Links
+
+The page at `/info/official-links` (menu: Information). Square logo buttons for Discord and OpenSea; selecting one opens a "Leaving Club Impz" pop-up showing the full address, with Cancel and Continue (opens a new tab).
+
+- **Addresses:** `src/siteLinks.js` (the same Discord invite is used by the home page and FAQs).
+- **Logos:** official files from each brand page, saved in `src/assets/logos` (Discord: discord.com/branding; OpenSea: docs.opensea.io/docs/logos).
+- **To add a link:** add its address to `siteLinks.js`, its logo to `src/assets/logos`, and a line to the list at the top of `src/pages/OfficialLinks.jsx`.
+- **Pop-ups:** the calendar and this page share one pop-up, `src/components/Dialog`.
 
 ## Player accounts (Stage 1)
 

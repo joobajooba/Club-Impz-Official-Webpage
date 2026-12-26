@@ -1,4 +1,7 @@
+import { LINKS } from './siteLinks.js';
+
 // The one list of menu cards and pages. Add a page here and it gets a route and a menu link.
+// A link with `href` instead of `path` goes to another website (in a new tab) and has no page here.
 export const MENU = [
   {
     label: 'Information',
@@ -38,7 +41,7 @@ export const MENU = [
     label: 'Contact Us',
     links: [
       { label: 'Mail Us', path: '/contact/mail-us' },
-      { label: 'Official Discord Server', path: '/contact/discord' },
+      { label: 'Official Discord Server', href: LINKS.discord },
     ],
   },
   {
@@ -51,4 +54,4 @@ export const MENU = [
   },
 ];
 
-export const PAGES = MENU.flatMap(card => card.links);
+export const PAGES = MENU.flatMap(card => card.links).filter(link => link.path);

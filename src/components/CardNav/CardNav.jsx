@@ -42,7 +42,7 @@ export default function CardNav() {
   const setCardRef = (index, element) => { cardRefs.current[index] = element; };
 
   // Same matching rules as NavLink, so /info/faqs/ and /INFO/FAQS also light up their card.
-  const currentCard = MENU.findIndex(card => card.links.some(link => matchPath({ path: link.path, end: true }, pathname)));
+  const currentCard = MENU.findIndex(card => card.links.some(link => link.path && matchPath({ path: link.path, end: true }, pathname)));
 
   // Any page change closes the menu: logo, Back / Forward buttons.
   useEffect(() => { setPanel(null); }, [pathname]);
@@ -241,18 +241,29 @@ export default function CardNav() {
               >
                 <span className="card-nav__label">{card.label}</span>
                 <ul className="card-nav__links">
-                  {card.links.map(link => (
-                    <li key={link.path}>
-                      {/* NavLink adds aria-current="page" on the current page */}
-                      <NavLink to={link.path} end className="card-nav__link" onClick={() => setPanel(null)}>
+                  {card.links.map(link => {
+                    const inside = (
+                      <>
                         <span className="card-nav__arrow" aria-hidden="true">
                           <HugeiconsIcon className="card-nav__arrow-icon card-nav__arrow-icon--out" icon={ArrowUpRight01Icon} size={14} strokeWidth={2} />
                           <HugeiconsIcon className="card-nav__arrow-icon card-nav__arrow-icon--in" icon={ArrowUpRight01Icon} size={14} strokeWidth={2} />
                         </span>
                         {link.label}
-                      </NavLink>
-                    </li>
-                  ))}
+                      </>
+                    );
+                    return (
+                      <li key={link.path ?? link.href}>
+                        {link.href ? ( // another website: a new tab, opened safely
+                          <a href={link.href} target="_blank" rel="noopener noreferrer" className="card-nav__link" onClick={() => setPanel(null)}>
+                            {inside}<span className="visually-hidden"> (opens in a new tab)</span>
+                          </a>
+                        ) : (
+                          // NavLink adds aria-current="page" on the current page
+                          <NavLink to={link.path} end className="card-nav__link" onClick={() => setPanel(null)}>{inside}</NavLink>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}

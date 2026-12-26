@@ -150,6 +150,21 @@ try {
     assert.ok(Math.abs(L.img.h - 0.8 * L.bar.h) < 0.6, `logo ${L.img.h} vs 80% of ${L.bar.h}`);
     assert.equal(radius, '0px');
   });
+  await check('menu: Official Discord Server opens the Discord invite safely in a new tab and closes the menu', async () => {
+    await go('/');
+    await clickEl('.card-nav__menu'); await settle();
+    const r = await js("(()=>{const a=[...document.querySelectorAll('.card-nav__link')].find(l=>l.textContent.startsWith('Official Discord Server'));return [a.getAttribute('href'),a.target,a.rel]})()");
+    assert.deepEqual(r, [LINKS.discord, '_blank', 'noopener noreferrer']);
+    assert.equal(LINKS.discord, 'https://discord.gg/KgAPCevjtV');
+    // Catch the new tab instead of really visiting Discord.
+    await js("window.__opened=null;document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a){window.__opened=a.href;e.preventDefault()}},true,{once:true})");
+    await js("[...document.querySelectorAll('.card-nav__link')].find(l=>l.textContent.startsWith('Official Discord Server')).click()"); await settle();
+    assert.equal(await js('window.__opened'), LINKS.discord);
+    assert.equal(await isOpen(), false, 'menu stayed open');
+    assert.equal(await js('location.pathname'), '/', 'left the page');
+    assert.ok(!PAGES.some(p => p.label === 'Official Discord Server'), 'still has a blank page');
+    await go('/'); // fresh page: the next check starts tabbing from the top
+  });
   await check('closed menu links are not in the Tab order', async () => {
     await js('document.activeElement.blur()');
     const seen = [];
@@ -982,7 +997,7 @@ try {
     const links = await js("Object.fromEntries([...document.querySelectorAll('.faq__link')].map(a=>[a.firstChild.textContent,[a.getAttribute('href'),a.target,a.rel]]))");
     assert.deepEqual(links, {
       OpenSea: ['https://opensea.io/collection/implingz', '_blank', 'noopener noreferrer'],
-      Discord: ['https://discord.gg/yvDXXbucQ3', '_blank', 'noopener noreferrer'],
+      Discord: ['https://discord.gg/KgAPCevjtV', '_blank', 'noopener noreferrer'],
       'Club Calendar': ['/community/club-calendar', '', ''],
       'Official Links': ['/info/official-links', '', ''],
     });
@@ -1028,6 +1043,118 @@ try {
       await js("document.querySelectorAll('.faq__question').forEach(b=>b.click())");
       assert.ok(await js('document.documentElement.scrollWidth <= document.documentElement.clientWidth && innerWidth === document.documentElement.clientWidth'), `${w}px scrolls sideways with big text`);
     }
+    await js('ClubSettings.reset()'); await size(1440, 900);
+  });
+
+  console.log('Official Links');
+  const OL = '/info/official-links';
+  const leavingOpen = () => js("document.querySelector('.leaving').open");
+  const clickTile = name => js(`[...document.querySelectorAll('.link-tile')].find(b=>b.textContent===${JSON.stringify(name)}).click()`);
+  const focusTile = name => js(`[...document.querySelectorAll('.link-tile')].find(b=>b.textContent===${JSON.stringify(name)}).focus()`);
+  const focusedTile = () => js("document.activeElement.classList.contains('link-tile') ? document.activeElement.textContent : document.activeElement.tagName");
+  await size(1440, 900);
+
+  await check('Official Links: title, intro, Discord and OpenSea logos side by side, same size, centred, from our own site', async () => {
+    await go(OL);
+    assert.equal(await js('document.title'), 'Official Links | Club Impz');
+    assert.equal(await js("document.querySelector('h1').textContent"), 'Official Links');
+    assert.equal(await js("document.querySelector('.links-page__intro').textContent"), 'These are the only official Club Impz links. Select a logo to visit.');
+    const r = await js(`(()=>{const tiles=[...document.querySelectorAll('.link-tile')];return tiles.map(t=>{const sq=t.querySelector('.link-tile__square'),img=t.querySelector('img'),b=sq.getBoundingClientRect(),i=img.getBoundingClientRect(),cs=getComputedStyle(sq);
+      return {name:t.querySelector('.link-tile__name').textContent,src:img.src,loaded:img.complete&&img.naturalWidth>0,w:b.width,h:b.height,top:Math.round(b.top),left:b.left,right:b.right,
+        radius:cs.borderRadius,border:cs.borderTopWidth+' '+cs.borderTopStyle,fit:getComputedStyle(img).objectFit,
+        gaps:[i.left-b.left,b.right-i.right,i.top-b.top,b.bottom-i.bottom].map(Math.round),nameBelow:t.querySelector('.link-tile__name').getBoundingClientRect().top>=b.bottom}})})()`);
+    assert.deepEqual(r.map(t => t.name), ['Discord', 'OpenSea']);
+    for (const t of r) {
+      assert.ok(t.loaded, `${t.name} logo did not load`);
+      assert.ok(t.src.startsWith(BASE + '/assets/') && t.src.endsWith('.svg'), `${t.name} logo not served from our site: ${t.src}`);
+      assert.deepEqual([t.w, t.h, t.radius, t.border, t.fit], [140, 140, '5px', '1px solid', 'contain']);
+      assert.ok(t.gaps[0] === t.gaps[1] && t.gaps[2] === t.gaps[3], `${t.name} logo not centred ${t.gaps}`);
+      assert.ok(t.nameBelow, `${t.name} name not under the square`);
+    }
+    assert.equal(r[0].top, r[1].top, 'not side by side');
+    const cw = await js('document.documentElement.clientWidth');
+    assert.ok(Math.abs(r[0].left - (cw - r[1].right)) < 1, 'not centred');
+    assert.deepEqual(await js('window.__csp'), []);
+  });
+
+  await check('Official Links pop-up: right name and full address for each logo; Continue opens it in a new tab and closes', async () => {
+    // Catch the new-tab link instead of really leaving (no outside sites are visited by these checks).
+    await js("window.__opened=null;document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a){window.__opened=[a.href,a.target,a.rel];e.preventDefault()}},true)");
+    for (const [name, href] of [['Discord', 'https://discord.gg/KgAPCevjtV'], ['OpenSea', 'https://opensea.io/collection/implingz']]) {
+      await focusTile(name); await clickTile(name); await sleep(300);
+      assert.ok(await leavingOpen(), `${name} did not open the pop-up`);
+      const p = await js("(()=>{const d=document.querySelector('.leaving');return {title:d.querySelector('h2').textContent,text:d.querySelector('.leaving__text').textContent,addr:d.querySelector('.leaving__address').textContent,buttons:[...d.querySelectorAll('button, a')].map(b=>b.firstChild.textContent)}})()");
+      assert.deepEqual(p, { title: 'Leaving Club Impz', text: `This link will take you to ${name}. Do you want to continue?`, addr: href, buttons: ['Cancel', 'Continue'] });
+      assert.equal(await js("getComputedStyle(document.querySelector('.leaving__address')).fontSize"), '14px');
+      assert.ok(await js("document.querySelector('.leaving').contains(document.activeElement)"), 'focus not in the pop-up');
+      await js("[...document.querySelectorAll('.leaving a')].find(a=>a.textContent.startsWith('Continue')).click()"); await sleep(200);
+      assert.deepEqual(await js('window.__opened'), [href, '_blank', 'noopener noreferrer']);
+      assert.equal(await leavingOpen(), false, 'Continue left the pop-up open');
+      assert.equal(await focusedTile(), name, 'focus not back on the logo');
+    }
+    assert.equal(await js('location.pathname'), OL, 'left the page');
+  });
+
+  await check('Official Links pop-up: Cancel, Escape and a click outside close it; focus returns to the logo', async () => {
+    await go(OL);
+    await focusTile('Discord'); await key('Enter', 'Enter', 13); await sleep(300);
+    assert.ok(await leavingOpen(), 'Enter did not open it');
+    assert.equal(await js('document.activeElement.textContent'), 'Cancel', 'Cancel should get focus first');
+    await key('Enter', 'Enter', 13); await sleep(200);
+    assert.equal(await leavingOpen(), false, 'Cancel');
+    assert.equal(await focusedTile(), 'Discord');
+    await focusTile('OpenSea'); await key('Enter', 'Enter', 13); await sleep(300);
+    await key('Escape', 'Escape', 27); await sleep(200);
+    assert.equal(await leavingOpen(), false, 'Escape');
+    assert.equal(await focusedTile(), 'OpenSea');
+    await focusTile('OpenSea'); await clickTile('OpenSea'); await sleep(300);
+    await clickAt(20, 600); await sleep(200);
+    assert.equal(await leavingOpen(), false, 'outside click');
+    assert.equal(await focusedTile(), 'OpenSea');
+  });
+
+  for (const [w, h, mobile, square] of [[320, 700, true, 110], [390, 844, true, 110], [820, 1180, true, 140], [1440, 900, false, 140], [3440, 1440, false, 140]]) {
+    await check(`Official Links at ${w}px: ${square}px squares side by side, no sideways scrolling, pop-up fits`, async () => {
+      await size(w, h, mobile); await go(OL);
+      const r = await js("(()=>{const s=[...document.querySelectorAll('.link-tile__square')].map(e=>e.getBoundingClientRect());return {sizes:s.map(b=>[b.width,b.height]),tops:s.map(b=>Math.round(b.top)),sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,iw:innerWidth}})()");
+      assert.deepEqual(r.sizes, [[square, square], [square, square]]);
+      assert.equal(r.tops[0], r.tops[1], 'not side by side');
+      assert.ok(r.sw <= r.cw && r.iw === r.cw, `scrolls sideways (${r.sw})`);
+      await clickTile('OpenSea'); await sleep(300);
+      assert.ok(await js("(()=>{const b=document.querySelector('.leaving').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth})()"), 'pop-up too wide');
+      await key('Escape', 'Escape', 27); await sleep(100);
+    });
+  }
+  await size(1440, 900);
+
+  await check('Official Links follow the settings; logos stay clear in every theme', async () => {
+    await go(OL);
+    const look = async () => (await sleep(400), js(`(()=>{const sq=document.querySelector('.link-tile__square'),cs=getComputedStyle(sq);
+      return {bg:cs.backgroundColor,border:cs.borderTopColor,name:getComputedStyle(document.querySelector('.link-tile__name')).color,size:getComputedStyle(document.querySelector('.link-tile__name')).fontSize,
+      logos:[...document.querySelectorAll('.link-tile img')].map(i=>i.naturalWidth>0&&getComputedStyle(i).opacity==='1'&&getComputedStyle(i).filter==='none')}})()`)); // 400ms: colours fade
+    const rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = c => { const [r, g, b] = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const report = [];
+    for (const [theme, contrast] of [['dark', 'off'], ['light', 'off'], ['dark', 'on'], ['light', 'on']]) {
+      await js(`ClubSettings.reset();ClubSettings.set('theme','${theme}');ClubSettings.set('contrast','${contrast}')`);
+      const r = await look();
+      assert.deepEqual(r.logos, [true, true], `${theme}/${contrast} logo faded or hidden`);
+      // The logos' main colours (Discord blurple, OpenSea blue) against the square: at least 3:1 for graphics.
+      const logo = Math.min(ratio('rgb(88, 101, 242)', r.bg), ratio('rgb(0, 134, 255)', r.bg));
+      report.push(`${theme}${contrast === 'on' ? '+HC' : ''} logos ${logo.toFixed(2)}:1, name ${ratio(r.name, r.bg).toFixed(2)}:1`);
+      assert.ok(logo >= 3, `${theme}/${contrast} logos only ${logo.toFixed(2)}:1`);
+      assert.ok(ratio(r.name, await js("getComputedStyle(document.body).backgroundColor")) >= 4.5, 'name hard to read');
+      if (contrast === 'on') assert.ok(ratio(r.border, r.bg) >= 3, 'square edge hard to see');
+    }
+    report.forEach(line => console.log(`       ${line}`));
+    await js("ClubSettings.reset();ClubSettings.set('textSize','xlarge');ClubSettings.set('motion','reduce');ClubSettings.set('spacing','roomy')");
+    assert.equal((await look()).size, '19.25px');
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...(await js("(()=>{const b=document.querySelector('.link-tile__square').getBoundingClientRect();return {x:b.x+70,y:b.y+70}})()")) });
+    await sleep(300);
+    assert.equal(await js("getComputedStyle(document.querySelector('.link-tile__square')).translate"), 'none', 'hover moves with reduced motion');
+    await size(320, 700, true); await go(OL);
+    assert.ok(await js('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), '320px scrolls sideways with big text');
     await js('ClubSettings.reset()'); await size(1440, 900);
   });
 
