@@ -1157,6 +1157,89 @@ try {
     assert.ok(await js('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), '320px scrolls sideways with big text');
     await js('ClubSettings.reset()'); await size(1440, 900);
   });
+  console.log('Members page (made-up members, nothing sent to Supabase)');
+  const MEMBERS = {
+    count: 5, synced_at: '2026-12-26T06:00:00Z',
+    members: [
+      { username: 'TopImp', country: 'GB', joined: '2025-01-05', total: 1204, t1: 900, t2: 250, t3: 54, place: 1 },
+      { username: 'A_very_long_name_20c', country: 'GS', joined: '2026-06-01', total: 12, t1: 12, t2: 0, t3: 0, place: 2 },
+      { username: 'emptywallet', country: null, joined: '2026-12-20', total: 0, t1: 0, t2: 0, t3: 0, place: 3 },
+      { username: 'nowallet', country: 'PH', joined: '2026-12-23', total: null, t1: null, t2: null, t3: null, place: 4 },
+    ],
+  };
+  const MORE = { ...MEMBERS, members: [MEMBERS.members[3], { ...MEMBERS.members[3], username: 'lastone', place: 5 }] }; // one repeat
+  let answer = body => (body.offset ? MORE : MEMBERS);
+  listeners.push(async m => {
+    if (m.method !== 'Fetch.requestPaused') return;
+    const { requestId, request } = m.params;
+    const reply = request.method === 'OPTIONS' ? {} : answer(JSON.parse(request.postData));
+    await send('Fetch.fulfillRequest', {
+      requestId, responseCode: reply ? 200 : 500, body: Buffer.from(JSON.stringify(reply ?? {})).toString('base64'),
+      responseHeaders: [['Content-Type', 'application/json'], ['Access-Control-Allow-Origin', BASE],
+        ['Access-Control-Allow-Headers', 'authorization, apikey, x-client-info, content-type'], ['Access-Control-Allow-Methods', 'POST']]
+        .map(([name, value]) => ({ name, value })),
+    });
+  });
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*/functions/v1/members' }] });
+  const cells = row => js(`[...document.querySelectorAll('.members__row')[${row}].cells].map(c=>c.textContent.trim())`);
+  await check('columns in the asked order, with each member’s details', async () => {
+    await size(1440); await go('/community/members'); await sleep(300);
+    assert.deepEqual(await js("[...document.querySelectorAll('.members__table thead th')].map(h=>h.textContent)"),
+      ['Profile', 'Username', 'Region', 'Account Age', 'Total Impz', 'T1 Total', 'T2 Total', 'T3 Total']);
+    const top = await cells(0);
+    assert.equal(top[1], 'TopImp'); assert.equal(top[2], 'United Kingdom'); assert.match(top[3], /year/);
+    assert.deepEqual(top.slice(4), ['1,204', '900', '250', '54']);
+  });
+  await check('medals only for members who hold Impz; no wallet is not shown as 0', async () => {
+    assert.deepEqual(await js("[...document.querySelectorAll('.members__row')].map(r=>r.dataset.place??null)"), ['1', '2', null, null]);
+    assert.equal((await cells(2))[4], '0');
+    assert.match((await cells(3))[4], /No wallet linked/);
+  });
+  await check('Show more adds the next members without repeats, then goes away', async () => {
+    await js("document.querySelector('.members__button').click()"); await sleep(300);
+    assert.deepEqual(await js("[...document.querySelectorAll('.members__name')].map(n=>n.textContent)"),
+      ['TopImp', 'A_very_long_name_20c', 'emptywallet', 'nowallet', 'lastone']);
+    assert.equal(await js("!!document.querySelector('.members__button')"), false);
+  });
+  await check('members fit every width without sideways scrolling', async () => {
+    for (const width of [320, 390, 768, 861, 1024, 2560]) {
+      await size(width, 900, width < 800); await sleep(80);
+      assert.ok(await js("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.members__table').scrollWidth <= document.querySelector('.members__frame').clientWidth"), `${width}px`);
+    }
+    await size(1440);
+  });
+  await check('a failure says so and Try again works', async () => {
+    answer = () => null;
+    await go('/community/members'); await sleep(300);
+    assert.match(await js("document.querySelector('.members__status').textContent"), /could not load/);
+    answer = () => MEMBERS;
+    await js("document.querySelector('.members__button').click()"); await sleep(300);
+    assert.equal(await js("document.querySelectorAll('.members__row').length"), 4);
+  });
+  await check('members follow the settings: tier numbers readable in every theme, big text scales and fits', async () => {
+    await size(1440); await go('/community/members'); await sleep(300);
+    const look = () => js(`(()=>{const rgb=c=>c.match(/[\\d.]+/g).slice(0,3).map(Number);
+      const lum=c=>{const [r,g,b]=rgb(c).map(x=>{x/=255;return x<=0.03928?x/12.92:((x+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b};
+      const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return +((x+0.05)/(y+0.05)).toFixed(2)};
+      const row=getComputedStyle(document.querySelector('.members__table')).backgroundColor;
+      return {row, ...Object.fromEntries(['total','t1','t2','t3'].map(k=>[k,ratio(getComputedStyle(document.querySelector('.members__count--'+k)).color,row)])),
+        name:parseFloat(getComputedStyle(document.querySelector('.members__name')).fontSize)}})()`);
+    const rows = {};
+    for (const [theme, contrast] of [['dark', 'off'], ['light', 'off'], ['dark', 'on'], ['light', 'on']]) {
+      await js(`ClubSettings.reset();ClubSettings.set('theme','${theme}');ClubSettings.set('contrast','${contrast}')`); await sleep(400);
+      const { row, name, ...ratios } = await look(); rows[theme + contrast] = row;
+      for (const [k, v] of Object.entries(ratios)) assert.ok(v >= 4.5, `${theme}/${contrast} ${k} ${v}`);
+    }
+    assert.equal(new Set(Object.values(rows)).size, 3, 'table background does not change with the theme'); // both high contrast lights are white
+    await js("ClubSettings.reset();ClubSettings.set('textSize','xlarge');ClubSettings.set('spacing','roomy')"); await sleep(100);
+    assert.equal((await look()).name, 17 * 1.375, 'names ignore the text size setting');
+    for (const width of [320, 390, 1024]) {
+      await size(width, 900, width < 800); await sleep(80);
+      assert.ok(await js("document.documentElement.scrollWidth <= innerWidth"), `${width}px scrolls sideways with big text`);
+    }
+    await js('ClubSettings.reset()'); await size(1440);
+  });
+  await send('Fetch.disable');
 
   console.log('Touch, keyboard, reduced motion');
   await check('touch: tap opens, tap a link navigates, tap outside closes', async () => {

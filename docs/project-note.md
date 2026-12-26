@@ -125,6 +125,17 @@ Built with Supabase (project `pxynbwxueyjvrkirnbbl`). Details are in `.env.local
 
 See [[launch-checklist]] for what is still needed before going live (CAPTCHA, email sender, rate limits, real terms).
 
+## Members page
+
+`/community/members` lists every member with a confirmed email, biggest Impz collections first.
+
+- **Shown:** username, region (their optional country, only for 18 and over), account age, and Impz in total and per tier. Email, age group and wallet address never leave the server.
+- **Impz counts:** the `members` server function asks the blockchain who owns all 2,222 Implingz and adds them up per linked wallet. It keeps a copy in the database and refreshes it at most every 5 minutes, when someone opens the page.
+- **Tiers:** from each Impling's "Tier" trait, saved in `supabase/functions/members/tiers.js`. If traits ever change, run `npm run impz-tiers` and redeploy `members`.
+- **Wallets:** counts come from the `wallets` table. Only a server function may add a row, after checking the player's signature. Until a player links one, their counts show "–".
+- **Profile pictures:** not stored yet, so the first letter of the username stands in.
+- **Settings:** light and high contrast have their own row and tier colours (all 4.5:1 or more). Text sizes are in rem, and the table turns into cards by its own width, so Extra large text never scrolls sideways.
+
 ## Colours
 
 | Name | Value | Used for |
