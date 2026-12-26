@@ -386,6 +386,67 @@ try {
     await size(1440);
   });
 
+  console.log('Members page (made-up members, nothing sent to Supabase)');
+  const MEMBERS = {
+    count: 5, synced_at: '2026-12-26T06:00:00Z',
+    members: [
+      { username: 'TopImp', country: 'GB', joined: '2025-01-05', total: 1204, t1: 900, t2: 250, t3: 54, place: 1 },
+      { username: 'A_very_long_name_20c', country: 'GS', joined: '2026-06-01', total: 12, t1: 12, t2: 0, t3: 0, place: 2 },
+      { username: 'emptywallet', country: null, joined: '2026-12-20', total: 0, t1: 0, t2: 0, t3: 0, place: 3 },
+      { username: 'nowallet', country: 'PH', joined: '2026-12-23', total: null, t1: null, t2: null, t3: null, place: 4 },
+    ],
+  };
+  const MORE = { ...MEMBERS, members: [MEMBERS.members[3], { ...MEMBERS.members[3], username: 'lastone', place: 5 }] }; // one repeat
+  let answer = body => (body.offset ? MORE : MEMBERS);
+  listeners.push(async m => {
+    if (m.method !== 'Fetch.requestPaused') return;
+    const { requestId, request } = m.params;
+    const reply = request.method === 'OPTIONS' ? {} : answer(JSON.parse(request.postData));
+    await send('Fetch.fulfillRequest', {
+      requestId, responseCode: reply ? 200 : 500, body: Buffer.from(JSON.stringify(reply ?? {})).toString('base64'),
+      responseHeaders: [['Content-Type', 'application/json'], ['Access-Control-Allow-Origin', BASE],
+        ['Access-Control-Allow-Headers', 'authorization, apikey, x-client-info, content-type'], ['Access-Control-Allow-Methods', 'POST']]
+        .map(([name, value]) => ({ name, value })),
+    });
+  });
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*/functions/v1/members' }] });
+  const cells = row => js(`[...document.querySelectorAll('.members__row')[${row}].cells].map(c=>c.textContent.trim())`);
+  await check('columns in the asked order, with each member’s details', async () => {
+    await size(1440); await go('/community/members'); await sleep(300);
+    assert.deepEqual(await js("[...document.querySelectorAll('.members__table thead th')].map(h=>h.textContent)"),
+      ['Profile', 'Username', 'Region', 'Account Age', 'Total Impz', 'T1 Total', 'T2 Total', 'T3 Total']);
+    const top = await cells(0);
+    assert.equal(top[1], 'TopImp'); assert.equal(top[2], 'United Kingdom'); assert.match(top[3], /year/);
+    assert.deepEqual(top.slice(4), ['1,204', '900', '250', '54']);
+  });
+  await check('medals only for members who hold Impz; no wallet is not shown as 0', async () => {
+    assert.deepEqual(await js("[...document.querySelectorAll('.members__row')].map(r=>r.dataset.place??null)"), ['1', '2', null, null]);
+    assert.equal((await cells(2))[4], '0');
+    assert.match((await cells(3))[4], /No wallet linked/);
+  });
+  await check('Show more adds the next members without repeats, then goes away', async () => {
+    await js("document.querySelector('.members__button').click()"); await sleep(300);
+    assert.deepEqual(await js("[...document.querySelectorAll('.members__name')].map(n=>n.textContent)"),
+      ['TopImp', 'A_very_long_name_20c', 'emptywallet', 'nowallet', 'lastone']);
+    assert.equal(await js("!!document.querySelector('.members__button')"), false);
+  });
+  await check('members fit every width without sideways scrolling', async () => {
+    for (const width of [320, 390, 768, 861, 1024, 2560]) {
+      await size(width, 900, width < 800); await sleep(80);
+      assert.ok(await js("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.members__table').scrollWidth <= document.querySelector('.members__frame').clientWidth"), `${width}px`);
+    }
+    await size(1440);
+  });
+  await check('a failure says so and Try again works', async () => {
+    answer = () => null;
+    await go('/community/members'); await sleep(300);
+    assert.match(await js("document.querySelector('.members__status').textContent"), /could not load/);
+    answer = () => MEMBERS;
+    await js("document.querySelector('.members__button').click()"); await sleep(300);
+    assert.equal(await js("document.querySelectorAll('.members__row').length"), 4);
+  });
+  await send('Fetch.disable');
+
   console.log('Touch, keyboard, reduced motion');
   await check('touch: tap opens, tap a link navigates, tap outside closes', async () => {
     await size(390, 844, true);

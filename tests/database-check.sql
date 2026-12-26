@@ -82,7 +82,30 @@ begin
   exception when insufficient_privilege then      r := r || 'email lookup denied | ';
   end;
   update public.profiles set country = 'GB' where id = victim; get diagnostics n = row_count;
-  r := r || 'own country change: ' || n;
+  r := r || 'own country change: ' || n || ' | ';
+
+  -- 5. Members page: players can't claim a wallet, change the counts or call the server's helpers.
+  for t in select * from (values
+    ('add a wallet',        'insert into public.wallets (address, user_id) values (''0x'' || repeat(''a'', 40), $1)'),
+    ('take a wallet',       'update public.wallets set user_id = $1'),
+    ('read counts',         'select $1, count(*) from public.impz_holdings'),
+    ('change counts',       'update public.impz_holdings set total = 999 where $1 is not null'),
+    ('read refresh times',  'select $1, count(*) from public.impz_sync'),
+    ('start a refresh',     'select $1, public.claim_impz_sync()'),
+    ('save counts',         'select $1, public.save_impz_holdings(''[]'')'),
+    ('list members',        'select $1, public.list_members(1, 0)')
+  ) as v(name, sql) loop
+    begin
+      execute t.sql using victim;  r := r || t.name || ' ALLOWED | ';
+    exception when insufficient_privilege then r := r || t.name || ' denied | ';
+    end;
+  end loop;
+  execute 'reset role';
+  if public.list_members(100, 0)::text ~ '@|0x[0-9a-f]{40}|13_17|18_plus' then
+    r := r || 'member list: private details READABLE';
+  else
+    r := r || 'member list: public details only';
+  end if;
 
   raise exception 'TEST RESULT (all changes cancelled): %', r;
 end $$;

@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@supabase/server": "npm:@supabase/server@^1",
+    "viem": "npm:viem@^2.58",
+    "viem/": "npm:/viem@^2.58/"
+  }
+}

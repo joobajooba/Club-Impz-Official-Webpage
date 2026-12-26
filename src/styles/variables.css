@@ -36,5 +36,19 @@
   --color-muted: #A1A1AA;
   --color-error: #FF8A8A;
   --color-success: #8FE3A8;
+
+  /* Members table */
+  --members-width: 1120px;
+  --members-pixel: 6px;      /* size of the stepped pixel corners */
+  --members-avatar: 44px;
+  --color-row: #262626;
+  --color-tier-1: #8FB4FF;
+  --color-tier-2: #D59BFF;
+  --color-tier-3: #FFC857;
+  --color-place-1: #FFC857;  /* gold, silver and bronze for the three biggest collections */
+  --color-place-2: #D5DAE1;
+  --color-place-3: #E0955A;
+  --color-on-place: #1E1E1E;
+
   --menu-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
