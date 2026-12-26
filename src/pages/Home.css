@@ -1,15 +1,7 @@
 /* --- Shared pieces ------------------------------------------------------ */
 
-/* Corners cut in two square steps, like pixel art. */
-.pixel-corners {
-  --a: var(--pixel);
-  --b: calc(2 * var(--pixel));
-  clip-path: polygon(
-    0 var(--b), var(--a) var(--b), var(--a) var(--a), var(--b) var(--a), var(--b) 0,
-    calc(100% - var(--b)) 0, calc(100% - var(--b)) var(--a), calc(100% - var(--a)) var(--a), calc(100% - var(--a)) var(--b), 100% var(--b),
-    100% calc(100% - var(--b)), calc(100% - var(--a)) calc(100% - var(--b)), calc(100% - var(--a)) calc(100% - var(--a)), calc(100% - var(--b)) calc(100% - var(--a)), calc(100% - var(--b)) 100%,
-    var(--b) 100%, var(--b) calc(100% - var(--a)), var(--a) calc(100% - var(--a)), var(--a) calc(100% - var(--b)), 0 calc(100% - var(--b)));
-}
+/* Smooth rounded corners (the pixel art inside stays pixel art). */
+.rounded-corners { border-radius: var(--corner-radius); overflow: hidden; }
 
 .button {
   display: inline-flex;
@@ -23,14 +15,14 @@
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
-  box-shadow: inset 0 0 0 2px var(--outline-color); /* edge shown in high contrast; inset survives the cut corners */
+  box-shadow: inset 0 0 0 2px var(--outline-color); /* edge shown in high contrast */
   cursor: pointer;
   transition: translate 0.15s ease, background-color 0.15s ease, filter 0.15s ease;
 }
 
 .button:hover { translate: 0 -3px; }
 .button:active { translate: 0 1px; }
-.button:focus-visible { outline: 3px solid currentColor; outline-offset: -9px; } /* inside: the cut corners would hide an outer ring */
+.button:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 3px; }
 
 .button--light { background: var(--color-light); color: var(--color-ink); }
 .button--light:hover { background: var(--color-light-hover); }
@@ -114,7 +106,6 @@
 /* --- Club scene ---------------------------------------------------------- */
 
 .scene {
-  --pixel: 8px;
   display: block;
   width: 100%;
   background: var(--scene-image) center / cover;

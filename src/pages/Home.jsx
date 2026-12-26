@@ -30,7 +30,7 @@ const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' };
 
 function ClubScene() {
   return (
-    <svg className="scene pixel-corners" viewBox="0 4 64 44" shapeRendering="crispEdges" role="img"
+    <svg className="scene rounded-corners" viewBox="0 4 64 44" shapeRendering="crispEdges" role="img"
       aria-label="Three pixel imps thinking about games, a trophy and a heart">
       {CLUB_IMPS.map(({ imp, thought, x, bubbleY }) => (
         <g key={thought}>
@@ -53,13 +53,13 @@ function TraitMixer() {
     <div className="mixer">
       <div className="mixer__grid" role="img" aria-label="Nine pixel imps with different colours, horns, eyes and mouths">
         {imps.map((imp, index) => (
-          <svg key={index} className={`mixer__tile mixer__tile--${imp.tile} pixel-corners`} viewBox="-2 -2 20 18" shapeRendering="crispEdges">
+          <svg key={index} className={`mixer__tile mixer__tile--${imp.tile} rounded-corners`} viewBox="-2 -2 20 18" shapeRendering="crispEdges">
             <PixelImp imp={imp} />
           </svg>
         ))}
       </div>
       <div className="mixer__bar">
-        <button type="button" className="button button--dark pixel-corners" onClick={() => setImps(imps.map(randomImp))}>
+        <button type="button" className="button button--dark rounded-corners" onClick={() => setImps(imps.map(randomImp))}>
           Mix the traits
         </button>
         <p className="mixer__note">These imps are just for fun. The real ones live on OpenSea.</p>
@@ -76,9 +76,9 @@ export default function Home() {
         <div className="hero__inner">
           <h1 className="hero__title">Club <br />Impz</h1>
           <div className="hero__buttons">
-            <a className="button button--light pixel-corners" href={LINKS.play}>Start Playing</a>
-            <a className="button button--dark pixel-corners" href={LINKS.discord} {...NEW_TAB}>Join the Community</a>
-            <a className="button button--dark pixel-corners" href={LINKS.collection} {...NEW_TAB}>View Collection</a>
+            <a className="button button--light rounded-corners" href={LINKS.play}>Start Playing</a>
+            <a className="button button--dark rounded-corners" href={LINKS.discord} {...NEW_TAB}>Join the Community</a>
+            <a className="button button--dark rounded-corners" href={LINKS.collection} {...NEW_TAB}>View Collection</a>
           </div>
         </div>
       </section>
@@ -92,7 +92,7 @@ export default function Home() {
               Club Impz is a social gaming platform for the Implingz collection. It’s a place for
               the community to grow, with fun games to play, prizes to win and friends to make along the way.
             </p>
-            <a className="button button--brand pixel-corners" href={LINKS.discord} {...NEW_TAB}>Join the Community</a>
+            <a className="button button--brand rounded-corners" href={LINKS.discord} {...NEW_TAB}>Join the Community</a>
           </div>
         </div>
       </section>
@@ -107,7 +107,7 @@ export default function Home() {
               brought to life as pixel art. The collection launched as a free mint on Robinhood Chain
               through OpenSea.
             </p>
-            <a className="button button--brand pixel-corners" href={LINKS.collection} {...NEW_TAB}>View Collection</a>
+            <a className="button button--brand rounded-corners" href={LINKS.collection} {...NEW_TAB}>View Collection</a>
           </div>
         </div>
       </section>

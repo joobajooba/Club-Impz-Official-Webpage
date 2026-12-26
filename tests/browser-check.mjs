@@ -118,6 +118,27 @@ try {
     }
     assert.doesNotMatch(PREVIEW_HEADERS['Content-Security-Policy'], /unsafe-inline|unsafe-eval/);
   });
+  await check('wallet: headers allow only Glyph sign-in, the WalletConnect relay and data: images; Glyph windows can answer', async () => {
+    const csp = Object.fromEntries(PREVIEW_HEADERS['Content-Security-Policy'].split(';').map(d => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
+    const supabase = csp['connect-src'][0];
+    assert.match(supabase, /^https:\/\/[a-z0-9]+\.supabase\.co$/);
+    assert.deepEqual(csp['connect-src'], [supabase, 'https://auth.privy.io', 'wss://relay.walletconnect.org']);
+    assert.deepEqual(csp['img-src'], ["'self'", 'data:']);
+    assert.deepEqual(csp['style-src'], ["'self'"]);
+    assert.deepEqual(csp['script-src'], ["'self'", 'https://challenges.cloudflare.com']);
+    assert.doesNotMatch(PREVIEW_HEADERS['Content-Security-Policy'], /\*|pulse\.walletconnect|web3modal|unsafe/);
+    assert.equal(PREVIEW_HEADERS['Cross-Origin-Opener-Policy'], 'same-origin-allow-popups');
+  });
+  await check('smooth corners: buttons and pictures are rounded, nothing is cut, focus ring sits outside; imps stay pixel art', async () => {
+    await size(1440); await go('/');
+    const r = await js(`(()=>{const rule=sel=>[...document.styleSheets].flatMap(s=>[...s.cssRules]).find(x=>x.selectorText===sel)?.style;
+      const b=getComputedStyle(document.querySelector('.button')),sc=getComputedStyle(document.querySelector('.scene'));
+      return {radius:b.borderRadius,clip:b.clipPath,sceneRadius:sc.borderRadius,sceneClip:sc.clipPath,pixelated:sc.imageRendering,
+        crisp:document.querySelector('.scene').getAttribute('shape-rendering'),offset:rule('.button:focus-visible')?.outlineOffset,
+        cornerVar:getComputedStyle(document.documentElement).getPropertyValue('--corner-radius').trim(),
+        old:[...document.querySelectorAll('.pixel-corners')].length+[...document.styleSheets].flatMap(s=>[...s.cssRules]).filter(x=>/polygon\\(/.test(x.cssText)).length}})()`);
+    assert.deepEqual(r, { radius: '8px', clip: 'none', sceneRadius: '8px', sceneClip: 'none', pixelated: 'pixelated', crisp: 'crispEdges', offset: '3px', cornerVar: '8px', old: 0 });
+  });
 
   await size(1440);
   await check('every page loads directly with the right tab title and no CSP errors', async () => {
@@ -1161,7 +1182,7 @@ try {
   const MEMBERS = {
     count: 5, synced_at: '2026-12-26T06:00:00Z',
     members: [
-      { username: 'TopImp', country: 'GB', joined: '2025-01-05', total: 1204, t1: 900, t2: 250, t3: 54, place: 1 },
+      { username: 'TopImp', address: '0x71c7…8976f', country: 'GB', joined: '2025-01-05', total: 1204, t1: 900, t2: 250, t3: 54, place: 1 },
       { username: 'A_very_long_name_20c', country: 'GS', joined: '2026-06-01', total: 12, t1: 12, t2: 0, t3: 0, place: 2 },
       { username: 'emptywallet', country: null, joined: '2026-12-20', total: 0, t1: 0, t2: 0, t3: 0, place: 3 },
       { username: 'nowallet', country: 'PH', joined: '2026-12-23', total: null, t1: null, t2: null, t3: null, place: 4 },
@@ -1185,15 +1206,16 @@ try {
   await check('columns in the asked order, with each member’s details', async () => {
     await size(1440); await go('/community/members'); await sleep(300);
     assert.deepEqual(await js("[...document.querySelectorAll('.members__table thead th')].map(h=>h.textContent)"),
-      ['Profile', 'Username', 'Region', 'Account Age', 'Total Impz', 'T1 Total', 'T2 Total', 'T3 Total']);
+      ['Profile', 'Username', 'Address', 'Region', 'Account Age', 'Total Impz', 'T1 Total', 'T2 Total', 'T3 Total']);
     const top = await cells(0);
-    assert.equal(top[1], 'TopImp'); assert.equal(top[2], 'United Kingdom'); assert.match(top[3], /year/);
-    assert.deepEqual(top.slice(4), ['1,204', '900', '250', '54']);
+    assert.equal(top[1], 'TopImp'); assert.equal(top[2], '0x71c7…8976f'); assert.equal(top[3], 'United Kingdom'); assert.match(top[4], /year/);
+    assert.deepEqual(top.slice(5), ['1,204', '900', '250', '54']);
+    assert.equal((await cells(1))[2], '–No wallet shown', 'no address must show a dash (and say why to screen readers)');
   });
   await check('medals only for members who hold Impz; no wallet is not shown as 0', async () => {
     assert.deepEqual(await js("[...document.querySelectorAll('.members__row')].map(r=>r.dataset.place??null)"), ['1', '2', null, null]);
-    assert.equal((await cells(2))[4], '0');
-    assert.match((await cells(3))[4], /No wallet linked/);
+    assert.equal((await cells(2))[5], '0');
+    assert.match((await cells(3))[5], /No wallet linked/);
   });
   await check('Show more adds the next members without repeats, then goes away', async () => {
     await js("document.querySelector('.members__button').click()"); await sleep(300);

@@ -6,7 +6,7 @@ import { accountAge } from '../lib/accountAge.js';
 import './Members.css';
 
 const COUNTRY_NAMES = Object.fromEntries(COUNTRIES.map(c => [c.code, c.name]));
-const COLUMNS = ['Profile', 'Username', 'Region', 'Account Age', 'Total Impz', 'T1 Total', 'T2 Total', 'T3 Total'];
+const COLUMNS = ['Profile', 'Username', 'Address', 'Region', 'Account Age', 'Total Impz', 'T1 Total', 'T2 Total', 'T3 Total'];
 const COUNTS = [['total', 'Total Impz'], ['t1', 'T1 Total'], ['t2', 'T2 Total'], ['t3', 'T3 Total']];
 
 const None = ({ why }) => <span className="members__none"><span aria-hidden="true">–</span><span className="visually-hidden">{why}</span></span>;
@@ -21,6 +21,8 @@ function Member({ member }) {
         {place && <span className="members__place"><span className="visually-hidden">Place </span>{place}</span>}
       </td>
       <th role="rowheader" scope="row" className="members__name">{member.username}</th>
+      {/* Shortened in the database: the full address never reaches this page. Hidden for 13 to 17s. */}
+      <td role="cell" data-label="Address" className="members__address">{member.address ?? <None why="No wallet shown" />}</td>
       <td role="cell" data-label="Region">{COUNTRY_NAMES[member.country] ?? <None why="Not shared" />}</td>
       <td role="cell" data-label="Account Age">{accountAge(member.joined)}</td>
       {COUNTS.map(([key, label]) => (

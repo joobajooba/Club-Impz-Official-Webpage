@@ -129,12 +129,36 @@ See [[launch-checklist]] for what is still needed before going live (CAPTCHA, em
 
 `/community/members` lists every member with a confirmed email, biggest Impz collections first.
 
-- **Shown:** username, region (their optional country, only for 18 and over), account age, and Impz in total and per tier. Email, age group and wallet address never leave the server.
+- **Shown:** username, a shortened wallet address (like `0x71c7…8976f`), region (their optional country), account age, and Impz in total and per tier. Address and region are only shown for 18 and over. Email, age group and the full wallet address never leave the server: the address is shortened inside the database.
 - **Impz counts:** the `members` server function asks the blockchain who owns all 2,222 Implingz and adds them up per linked wallet. It keeps a copy in the database and refreshes it at most every 5 minutes, when someone opens the page.
 - **Tiers:** from each Impling's "Tier" trait, saved in `supabase/functions/members/tiers.js`. If traits ever change, run `npm run impz-tiers` and redeploy `members`.
-- **Wallets:** counts come from the `wallets` table. Only a server function may add a row, after checking the player's signature. Until a player links one, their counts show "–".
+- **Wallets:** counts come from the wallet on each player's profile (see [[#Wallet linking]]). Until a player links one, their counts show "–".
 - **Profile pictures:** not stored yet, so the first letter of the username stands in.
 - **Settings:** light and high contrast have their own row and tier colours (all 4.5:1 or more). Text sizes are in rem, and the table turns into cards by its own width, so Extra large text never scrolls sideways.
+
+## Wallet linking
+
+Logged-in players link **one** wallet to their account by signing a free message. See [[launch-checklist#Wallet linking]] for what is needed before launch.
+
+- **Where:** the account menu shows **Connect Wallet**, or the shortened address once linked. My Profile shows the address, the date it was verified and **Disconnect wallet** (with "Are you sure?").
+- **Pop-up:** RainbowKit 2.2.11 with wagmi 2, viem 2 and React Query 5. One group: MetaMask, Rabby, Glyph, WalletConnect. Other wallets a player has installed may appear too; they go through the same check.
+- **Loads only when opened:** all wallet code sits in `src/wallet/` and downloads only when Connect Wallet is clicked. The first page load is the same size as before.
+- **The proof:** the server writes a "Sign-In with Ethereum" message: *Link this wallet to the Club Impz account USERNAME. This is free: no transaction and no gas fee.* The wallet signs it with `personal_sign`. Nothing else is ever asked of a wallet; `tests/wallet-rules-check.mjs` fails if a transaction, approval or typed-data request is added.
+- **Before signing:** the player is told the shortened address will be shown on the Members page (18 and over only).
+- **Afterwards:** the browser's wallet connection is ended and anything RainbowKit, WalletConnect or Glyph saved is cleared. Switching wallet part way through stops and asks to start again.
+- **Glyph:** `toPrivyWallet` with Glyph's public app ID `cly38x0w10ac945q9yg9sm71i` (checked against `@use-glyph/sdk-react` 2.3.8). Its sign-in window comes back to this site; `src/main.jsx` hands the answer over before the page draws.
+- **WalletConnect:** needs a free project ID in `.env.local` as `VITE_WALLETCONNECT_PROJECT_ID`. Without one it stays out of the list.
+- **Look:** RainbowKit runs with `theme={null}`; its colours, fonts and corners come from the site variables in `src/wallet/wallet.css`, so every Settings option reaches it.
+
+| Piece | Where |
+| --- | --- |
+| Pop-up and signing | `src/wallet/WalletLink.jsx`, `src/wallet/wallet.css` |
+| Server function (start, finish, disconnect) | `supabase/functions/wallet/index.js`, `rules.js` |
+| Database | `supabase/migrations/20261226120000_wallet_link.sql` |
+| Checks | `tests/wallet-rules-check.mjs`, `tests/wallet-browser-check.mjs` (both in `npm test`), `tests/wallet-attack-check.mjs` (live), `tests/database-check.sql` |
+
+> [!important] All checks happen on the server
+> The `wallet` function checks the login with Supabase itself, takes the player only from that login, writes the whole message, and uses each request up in one database step **before** checking the signature. Normal wallets are checked first, then smart wallets on Robinhood Chain only. The database allows one wallet per account and one account per wallet. Players can read their own address but never write it: the column permissions and a trigger both refuse. Requests, attempts and the security log are in tables the website cannot read.
 
 ## Colours
 
@@ -174,9 +198,12 @@ See [[launch-checklist]] for what is still needed before going live (CAPTCHA, em
 - **Logo position:** on the left at every width, so it never has to squeeze between buttons.
 - **Home button:** back on the right, next to Settings. The logo also goes home.
 - **Settings script:** a normal script file (not inline), so the strict security policy stays unchanged.
-- **Wallet:** removed for now. A wallet connection (MetaMask, Rabby, Glyph) can come back later as its own component.
+- **Wallet:** RainbowKit, not a custom pop-up. wagmi 2 because RainbowKit 2 does not support wagmi 3.
+- **Wallet storage off:** wagmi keeps nothing between visits (`storage: null`, no reconnect on load).
+- **No blockchain reads in the browser:** wagmi's chain connections refuse every request, so name lookups and balances never reach outside addresses. The server does all checking.
+- **Smooth corners:** the stepped pixel corners are gone. One variable, `--corner-radius`, rounds buttons, pictures and the members table. The imps themselves stay pixel art.
 - **Logo file:** trimmed and resized to 1112 × 320 (sharp on Retina). Photo metadata was removed.
-- **Packages:** React, React Router, Vite and the two Hugeicons packages. Nothing else.
+- **Packages:** React, React Router, Vite, the two Hugeicons packages, and for wallets only: RainbowKit, wagmi, viem, React Query and Privy's cross-app connector (exact versions). `overrides` in `package.json` lift six deep dependencies to fixed versions so `npm audit` shows 0 problems.
 - **Local only:** both local servers answer only on 127.0.0.1.
 
 > [!warning] Readability on the current card
@@ -196,7 +223,7 @@ See [[launch-checklist]] for what is still needed before going live (CAPTCHA, em
 - [ ] `X-Frame-Options: DENY`
 - [ ] `Referrer-Policy: no-referrer`
 - [ ] `Permissions-Policy`
-- [ ] `Cross-Origin-Opener-Policy: same-origin`
+- [ ] `Cross-Origin-Opener-Policy: same-origin-allow-popups` (Glyph's sign-in window must be able to answer)
 - [ ] Every unknown address must serve `index.html` (a "rewrite"), so direct links and refreshes work
 - [ ] Serve only the built `dist/` folder, with folder listings turned off
 - [ ] Caching rules: files in `dist/assets/` can be cached for a long time, while `index.html` should not be

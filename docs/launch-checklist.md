@@ -48,8 +48,15 @@ impz.club currently runs the old website and an old Supabase database.
 
 ## Members page
 
-- [ ] Say in the Privacy Policy that username, region (18 and over only), join date and Impz counts are shown publicly.
+- [ ] Say in the Privacy Policy that username, join date, Impz counts and, for 18 and over, region and a shortened wallet address are shown publicly. (The draft already says this.)
 - [ ] Consider a private Robinhood Chain address (for example from Alchemy) if the free public one is too slow: `npx supabase secrets set ROBINHOOD_RPC_URL=...`.
+
+## Wallet linking
+
+- [ ] Get a free WalletConnect project ID at https://dashboard.reown.com, put it in `.env.local` as `VITE_WALLETCONNECT_PROJECT_ID`, and add `https://impz.club` (and `http://localhost:8080` for testing) to its allowed domains.
+- [ ] Set `ALLOWED_ORIGINS` for the `wallet` function to `https://impz.club` (same setting as the login function).
+- [ ] Try each wallet (MetaMask, Rabby, Glyph, WalletConnect) once on the real site with an empty wallet.
+- [ ] Turn on **Leaked password protection** in Supabase (Authentication, then Passwords). The security advisor asks for it.
 
 ## Legal
 

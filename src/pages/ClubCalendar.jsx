@@ -7,7 +7,7 @@ import {
   byDay, clock, dayKey, fullDate, googleLink, localTime, monthGrid, monthKey, monthTitle,
   parseMonth, prepare, shiftMonth, shortMonth, timeGMT, upcoming, weekday,
 } from '../lib/calendar.js';
-import './Home.css'; // the shared .button and .pixel-corners styles
+import './Home.css'; // the shared .button and .rounded-corners styles
 import './ClubCalendar.css';
 
 const ALL = prepare(EVENTS);
@@ -158,7 +158,7 @@ export default function ClubCalendar() {
                   <dt>Hosted by</dt><dd>{chosen.host}</dd>
                   <dt>Place</dt><dd>{chosen.place}</dd>
                 </dl>
-                <a className="button button--brand pixel-corners cal-dialog__add" href={googleLink(chosen)} target="_blank" rel="noopener noreferrer">
+                <a className="button button--brand rounded-corners cal-dialog__add" href={googleLink(chosen)} target="_blank" rel="noopener noreferrer">
                   Add to Google Calendar<span className="visually-hidden"> (opens in a new tab)</span>
                 </a>
               </>

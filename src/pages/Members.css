@@ -9,23 +9,15 @@
 .members__header h1 { margin: 0; font-size: min(clamp(1.875rem, 4vw, 2.75rem), 12vw); letter-spacing: -0.02em; }
 .members__header p { margin: 6px 0 0; color: var(--color-muted); }
 
-/* Brand gradient frame with stepped corners, like pixel art. */
-.members__frame, .members__table {
-  --p: var(--members-pixel);
-  clip-path: polygon(
-    0 calc(2 * var(--p)), var(--p) calc(2 * var(--p)), var(--p) var(--p), calc(2 * var(--p)) var(--p), calc(2 * var(--p)) 0,
-    calc(100% - 2 * var(--p)) 0, calc(100% - 2 * var(--p)) var(--p), calc(100% - var(--p)) var(--p), calc(100% - var(--p)) calc(2 * var(--p)), 100% calc(2 * var(--p)),
-    100% calc(100% - 2 * var(--p)), calc(100% - var(--p)) calc(100% - 2 * var(--p)), calc(100% - var(--p)) calc(100% - var(--p)), calc(100% - 2 * var(--p)) calc(100% - var(--p)), calc(100% - 2 * var(--p)) 100%,
-    calc(2 * var(--p)) 100%, calc(2 * var(--p)) calc(100% - var(--p)), var(--p) calc(100% - var(--p)), var(--p) calc(100% - 2 * var(--p)), 0 calc(100% - 2 * var(--p))
-  );
-}
-.members__frame { padding: 3px; background: var(--brand-gradient); }
+/* Brand gradient frame with smooth corners. */
+.members__frame { padding: 3px; border-radius: var(--corner-radius); background: var(--brand-gradient); }
 
 .members__table {
   width: 100%;
   border-collapse: collapse;
   background: var(--color-row);
   font-variant-numeric: tabular-nums;
+  clip-path: inset(0 round calc(var(--corner-radius) - 3px)); /* rounds the table inside the frame */
 }
 
 .members__table th, .members__table td { padding: 12px 14px; text-align: left; }
@@ -40,7 +32,7 @@
 @container (min-width: 53.8125rem) {
   .members__table tr > :first-child { padding-left: 24px; }
   .members__table tr > :last-child { padding-right: 24px; }
-  .members__table tr > :nth-child(n + 5) { text-align: right; }
+  .members__table tr > :nth-child(n + 6) { text-align: right; }
 }
 
 .members__row { border-top: 1px solid var(--color-placeholder); }
@@ -59,6 +51,7 @@
   font-weight: 700;
 }
 .members__name { font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
+.members__address { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
 
 /* The three biggest collections: a medal-coloured edge and number. */
 .members__row[data-place='1'] { --place: var(--color-place-1); }
@@ -118,7 +111,8 @@
   .members__table .members__row > * { padding: 0; text-align: left; }
   .members__row > .members__pic { grid-column: 1; width: auto; }
   .members__row > .members__name { grid-column: 2 / -1; align-self: center; }
-  .members__row > :nth-child(3), .members__row > :nth-child(4) { grid-column: span 2; }
+  .members__row > :nth-child(3) { grid-column: 1 / -1; } /* address: its own line */
+  .members__row > :nth-child(4), .members__row > :nth-child(5) { grid-column: span 2; }
   .members__row > [data-label]::before {
     content: attr(data-label);
     display: block;

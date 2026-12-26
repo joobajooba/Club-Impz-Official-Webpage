@@ -4,7 +4,7 @@ import Dialog from '../components/Dialog/Dialog.jsx';
 import { LINKS } from '../siteLinks.js';
 import discordLogo from '../assets/logos/discord-symbol-blurple.svg';
 import openseaLogo from '../assets/logos/opensea-mark-circle-blue.svg';
-import './Home.css'; // the shared .button and .pixel-corners styles
+import './Home.css'; // the shared .button and .rounded-corners styles
 import './OfficialLinks.css';
 
 // To add a link: put its address in src/siteLinks.js, its logo in src/assets/logos, then add a line here.
@@ -45,7 +45,7 @@ export default function OfficialLinks() {
             <p className="leaving__address">{leaving.href}</p>
             <div className="leaving__buttons">
               <button type="button" className="leaving__cancel" onClick={() => setLeaving(null)}>Cancel</button>
-              <a className="button button--brand pixel-corners leaving__continue" href={leaving.href} target="_blank" rel="noopener noreferrer"
+              <a className="button button--brand rounded-corners leaving__continue" href={leaving.href} target="_blank" rel="noopener noreferrer"
                 onClick={() => setLeaving(null)}>
                 Continue<span className="visually-hidden"> (opens in a new tab)</span>
               </a>

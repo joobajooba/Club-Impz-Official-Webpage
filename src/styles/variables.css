@@ -42,7 +42,6 @@
 
   /* Members table */
   --members-width: 1120px;
-  --members-pixel: 6px;      /* size of the stepped pixel corners */
   --members-avatar: 44px;
   --color-row: #262626;
   --color-tier-1: #8FB4FF;
@@ -79,7 +78,7 @@
   --color-ink-hover: #2B2838;
   --color-light: #FFFFFF;             /* main hero button */
   --color-light-hover: #FFE3E5;
-  --pixel: 4px;                       /* step size of the pixel-cut corners */
+  --corner-radius: 8px;               /* smooth corners on buttons, pictures and the members table */
 
   /* Pixel imps */
   --imp-red: #F12F38;

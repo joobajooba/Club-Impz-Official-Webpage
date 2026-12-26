@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
     if (!userId) return setProfile(null);
     const { data } = await supabase
       .from('profiles')
-      .select('username, age_group, country, news_opt_in, terms_version, terms_accepted_at')
+      .select('username, age_group, country, news_opt_in, terms_version, terms_accepted_at, wallet_address, wallet_verified_at')
       .eq('id', userId)
       .maybeSingle();
     setProfile(data);
