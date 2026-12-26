@@ -7,6 +7,7 @@ import { PAGES } from '../src/siteMap.js';
 import { LINKS } from '../src/siteLinks.js';
 import { EVENTS } from '../src/events.js';
 import * as cal from '../src/lib/calendar.js';
+import { FAQS } from '../src/faqs.js';
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 8091;
@@ -913,6 +914,119 @@ try {
       await clickEl('[data-date="2027-01-19"]'); await sleep(200);
       assert.ok(await js("(()=>{const r=document.querySelector('.cal-dialog').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()"), `${w}px pop-up too wide`);
       await key('Escape', 'Escape', 27); await sleep(100);
+    }
+    await js('ClubSettings.reset()'); await size(1440, 900);
+  });
+
+  console.log('FAQs');
+  const FAQ = '/info/faqs';
+  const faqState = () => js("[...document.querySelectorAll('.faq__question')].map(b=>[b.getAttribute('aria-expanded'),document.getElementById(b.getAttribute('aria-controls')).hidden])");
+  const openFaq = q => js(`[...document.querySelectorAll('.faq__question')].find(b=>b.textContent===${JSON.stringify(q)}).click()`);
+  await size(1440, 900);
+
+  await check('FAQs: title, intro, 4 groups and all 11 questions in order, all closed', async () => {
+    await go(FAQ);
+    assert.equal(await js('document.title'), 'FAQs | Club Impz');
+    assert.equal(await js("document.querySelector('h1').textContent"), 'FAQs');
+    assert.equal(await js("document.querySelector('.faq-page__intro').textContent"), 'Quick answers about Implingz and Club Impz.');
+    assert.deepEqual(await js("[...document.querySelectorAll('h2')].map(h=>h.textContent)"),
+      ['The Implingz Collection', 'Playing in Club Impz', 'Owning an Imp', 'Community and safety']);
+    const questions = await js("[...document.querySelectorAll('.faq__question')].map(b=>b.textContent)");
+    assert.equal(questions.length, 11);
+    assert.deepEqual(questions, FAQS.flatMap(g => g.questions.map(q => q.q)));
+    assert.equal(questions[0], 'What is the Implingz Collection?');
+    assert.equal(questions[10], 'Will it be safe to connect my wallet?');
+    assert.ok((await faqState()).every(([expanded, hidden]) => expanded === 'false' && hidden), 'a question starts open');
+    assert.ok(await js("(()=>{const b=document.querySelectorAll('.faq__question');return [...b].every(x=>x.tagName==='BUTTON'&&x.parentElement.tagName==='H3'&&Math.abs(x.getBoundingClientRect().width-x.closest('.faq').getBoundingClientRect().width)<1)})()"), 'not full-width buttons in headings');
+    const col = await js("document.querySelector('.faq-group').getBoundingClientRect().width");
+    assert.ok(Math.abs(col - 800) < 1, `column ${col}`);
+    assert.deepEqual(await js('window.__csp'), []);
+  });
+
+  await check('FAQs: a click opens a question (arrow turns), others stay as they are, a second click closes it', async () => {
+    await openFaq('What chain are Implingz on?');
+    let st = await faqState();
+    assert.deepEqual(st[2], ['true', false]);
+    assert.equal(st.filter(([e]) => e === 'true').length, 1);
+    assert.equal(await js("document.querySelectorAll('.faq__answer')[2].textContent"), 'Implingz are on Robinhood Chain, which uses ETH for network fees.');
+    await sleep(400);
+    assert.match(await js("getComputedStyle(document.querySelectorAll('.faq__arrow')[2]).rotate"), /^180deg$/);
+    await openFaq('What bonuses do Impz give me in Club Impz?');
+    st = await faqState();
+    assert.deepEqual([st[2][0], st[7][0]], ['true', 'true'], 'more than one can be open');
+    assert.deepEqual(await js("[...document.querySelectorAll('.faq__answer')[7].querySelectorAll('li')].map(l=>l.textContent)"), [
+      'XP boosts, to help you level up faster', 'In-game currency boosts, to help you earn more as you play',
+      'Imp customisation, so you can style your own Imp using the traits you own and show off your collection']);
+    await openFaq('What chain are Implingz on?');
+    st = await faqState();
+    assert.deepEqual(st[2], ['false', true]);
+    assert.equal(st[7][0], 'true');
+  });
+
+  await check('FAQs by keyboard: Tab reaches each question, Enter and Space open and close', async () => {
+    await go(FAQ);
+    await js("document.querySelector('.faq__question').focus()");
+    await key('Enter', 'Enter', 13); await sleep(50);
+    assert.equal((await faqState())[0][0], 'true', 'Enter');
+    await key('Tab', 'Tab', 9);
+    assert.equal(await js('document.activeElement.textContent'), 'When was Implingz released?', 'Tab skipped to the wrong place');
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32, ...(type === 'keyDown' ? { text: ' ' } : {}) });
+    await sleep(50);
+    assert.equal((await faqState())[1][0], 'true', 'Space');
+    assert.equal(await js("document.querySelector('.faq__question').getAttribute('aria-controls') === document.querySelector('.faq__answer').id"), true);
+  });
+
+  await check('FAQs links: OpenSea and Discord open safely in a new tab; Club Calendar and Official Links open without a reload', async () => {
+    await go(FAQ);
+    await openFaq('How can I get an Imp?'); await openFaq('How do I join the community?'); await openFaq('How do I know a link is official?');
+    const links = await js("Object.fromEntries([...document.querySelectorAll('.faq__link')].map(a=>[a.firstChild.textContent,[a.getAttribute('href'),a.target,a.rel]]))");
+    assert.deepEqual(links, {
+      OpenSea: ['https://opensea.io/collection/implingz', '_blank', 'noopener noreferrer'],
+      Discord: ['https://discord.gg/yvDXXbucQ3', '_blank', 'noopener noreferrer'],
+      'Club Calendar': ['/community/club-calendar', '', ''],
+      'Official Links': ['/info/official-links', '', ''],
+    });
+    assert.deepEqual([LINKS.collection, LINKS.discord], [links.OpenSea[0], links.Discord[0]]);
+    for (const [text, path] of [['Club Calendar', '/community/club-calendar'], ['Official Links', '/info/official-links']]) {
+      await go(FAQ); await js('window.__noReload = true');
+      await openFaq(text === 'Club Calendar' ? 'How do I join the community?' : 'How do I know a link is official?');
+      await js(`[...document.querySelectorAll('.faq__link')].find(a=>a.textContent===${JSON.stringify(text)}).click()`); await sleep(300);
+      assert.equal(await js('location.pathname'), path);
+      assert.equal(await js('window.__noReload'), true, `${text} reloaded the page`);
+    }
+  });
+
+  for (const [w, h, mobile] of [[320, 700, true], [390, 844, true], [820, 1180, true], [1440, 900, false], [3440, 1440, false]]) {
+    await check(`FAQs at ${w}px: every answer open, nothing scrolls sideways, column centred`, async () => {
+      await size(w, h, mobile); await go(FAQ);
+      await js("document.querySelectorAll('.faq__question').forEach(b=>b.click())");
+      const r = await js(`(()=>{const g=document.querySelector('.faq-group').getBoundingClientRect(),cw=document.documentElement.clientWidth;
+        return {sw:document.documentElement.scrollWidth,cw,iw:innerWidth,left:g.left,right:cw-g.right,w:g.width}})()`);
+      assert.ok(r.sw <= r.cw && r.iw === r.cw, `scrolls sideways (${r.sw})`);
+      assert.ok(Math.abs(r.left - r.right) < 1, `not centred (${r.left} vs ${r.right})`);
+      assert.ok(r.w <= 800.5);
+    });
+  }
+  await size(1440, 900);
+
+  await check('FAQs follow the settings: light theme, high contrast, text size, easy font, spacing, reduced motion', async () => {
+    await go(FAQ);
+    const look = async () => (await sleep(400), js(`(()=>{const f=document.querySelector('.faq'),b=f.querySelector('.faq__question');
+      return {card:getComputedStyle(f).backgroundColor,text:getComputedStyle(b).color,edge:getComputedStyle(f).boxShadow,size:getComputedStyle(b).fontSize,
+      font:getComputedStyle(document.querySelector('.faq-group__title')).fontFamily,turn:getComputedStyle(b.querySelector('.faq__arrow')).transitionDuration}})()`)); // 400ms: colours fade
+    let r = await look();
+    assert.deepEqual([r.card, r.text, r.size], ['rgb(42, 42, 42)', 'rgb(244, 244, 245)', '17px']);
+    await js("ClubSettings.set('theme','light')"); r = await look();
+    assert.deepEqual([r.card, r.text], ['rgb(236, 236, 239)', 'rgb(24, 24, 27)']);
+    await js("ClubSettings.set('contrast','on')"); r = await look();
+    assert.match(r.edge, /rgb\(0, 0, 0\)/);
+    await js("ClubSettings.reset();ClubSettings.set('textSize','xlarge');ClubSettings.set('easyFont','on');ClubSettings.set('motion','reduce')"); r = await look();
+    assert.equal(r.size, '23.375px'); assert.match(r.font, /^Verdana/); assert.equal(r.turn, '0s');
+    for (const w of [320, 390]) {
+      await js("ClubSettings.set('spacing','roomy')");
+      await size(w, 800, true); await go(FAQ);
+      await js("document.querySelectorAll('.faq__question').forEach(b=>b.click())");
+      assert.ok(await js('document.documentElement.scrollWidth <= document.documentElement.clientWidth && innerWidth === document.documentElement.clientWidth'), `${w}px scrolls sideways with big text`);
     }
     await js('ClubSettings.reset()'); await size(1440, 900);
   });

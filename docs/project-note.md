@@ -81,6 +81,12 @@ The page at `/community/club-calendar` (menu: The Community). A month calendar w
 - To link to a month, add `?month=2027-01` to the address.
 - Colours and sizes are in the "Club Calendar" block of `variables.css`; the date rules are in `src/lib/calendar.js`.
 
+## FAQs
+
+The page at `/info/faqs` (menu: Information). Questions sit in groups; each opens its answer under it, and several can be open at once.
+
+**To change the questions**, edit `src/faqs.js`. An answer is a list of pieces: plain text, `{ text, href }` for another website (opens in a new tab) or `{ text, to }` for a page on this site. `list` adds bullet points. Copy a block to add a question or a group.
+
 ## Player accounts (Stage 1)
 
 Built with Supabase (project `pxynbwxueyjvrkirnbbl`). Details are in `.env.local`, which Git ignores.

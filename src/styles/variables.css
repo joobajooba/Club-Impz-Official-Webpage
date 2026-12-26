@@ -114,6 +114,11 @@
   --dialog-width: 460px;
   --dialog-backdrop: rgba(0, 0, 0, 0.6);
   --dialog-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+
+  /* FAQs */
+  --faq-width: 800px;
+  --faq-radius: 10px;
+  --faq-link-line: var(--brand-red); /* underline under links in answers */
 }
 
 /* Phones: the gaps shrink first, then the buttons, never below 40px. */
@@ -185,6 +190,7 @@
   --brand-gradient: linear-gradient(90deg, #C8101A, #1238C8); /* darker ends: white text stays readable */
   --cal-day-faded-bg: #000000;
   --cal-today-width: 4px;            /* every box has an edge here, so today's is thicker */
+  --faq-link-line: currentColor;
   --event-bg: #000000;
   --event-hover: #262626;
   --date-block-bg: var(--brand-gradient);
