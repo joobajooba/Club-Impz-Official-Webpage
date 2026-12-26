@@ -30,7 +30,7 @@ const glyphWallet = toPrivyWallet({ id: GLYPH_APP_ID, name: 'Glyph', iconUrl: gl
 
 const config = createConfig({
   connectors: connectorsForWallets(
-    [{ groupName: 'Wallets', wallets: [metaMaskWallet, rabbyWallet, glyphWallet, ...(WC_PROJECT_ID ? [walletConnectWallet] : [])] }],
+    [{ groupName: 'Popular', wallets: [metaMaskWallet, rabbyWallet, glyphWallet, ...(WC_PROJECT_ID ? [walletConnectWallet] : [])] }],
     { appName: 'Club Impz', projectId: PROJECT_ID },
   ),
   // Players on either chain aren't asked to switch. The proof itself always names Robinhood Chain.
@@ -177,8 +177,8 @@ export default function WalletLink({ onClose }) {
   return (
     <WagmiProvider config={config} reconnectOnMount={false}>
       <QueryClientProvider client={queryClient}>
-        {/* theme={null}: colours come from wallet.css (an inline theme style would break the security policy). */}
-        <RainbowKitProvider theme={null} modalSize="compact" initialChain={robinhood} showRecentTransactions={false} appInfo={{ appName: 'Club Impz' }}>
+        {/* theme={null}: RainbowKit's dark theme is copied into wallet.css (its inline theme style would break the security policy). */}
+        <RainbowKitProvider theme={null} modalSize="wide" initialChain={robinhood} showRecentTransactions={false} appInfo={{ appName: 'Club Impz' }}>
           <Flow onClose={onClose} />
         </RainbowKitProvider>
       </QueryClientProvider>

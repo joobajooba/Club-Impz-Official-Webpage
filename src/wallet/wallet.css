@@ -1,58 +1,52 @@
-/* RainbowKit's pop-up in the site's own colours, fonts and corners (RainbowKitProvider theme={null}).
-   Every value is one of the site's variables, so light, high contrast and easy font follow too. */
+/* RainbowKit's "Connect a Wallet" pop-up, in RainbowKit's own dark theme: every value below is
+   darkTheme() from the installed @rainbow-me/rainbowkit 2.2.11, copied here because the provider
+   runs with theme={null} (its inline theme style would break the security policy).
+   Literal values, not site variables, so the pop-up stays dark in the light theme too. */
 [data-rk] {
-  --rk-fonts-body: var(--menu-font);
-  --rk-radii-actionButton: var(--corner-radius);
-  --rk-radii-connectButton: var(--corner-radius);
-  --rk-radii-menuButton: var(--corner-radius);
-  --rk-radii-modal: var(--dialog-radius);
-  --rk-radii-modalMobile: var(--dialog-radius);
-  --rk-colors-accentColor: var(--choice-selected-bg);
-  --rk-colors-accentColorForeground: var(--choice-selected-text);
-  --rk-colors-actionButtonBorder: var(--separator);
-  --rk-colors-actionButtonBorderMobile: var(--separator);
-  --rk-colors-actionButtonSecondaryBackground: var(--control-bg);
-  --rk-colors-closeButton: var(--color-text);
-  --rk-colors-closeButtonBackground: var(--control-bg);
-  --rk-colors-connectButtonBackground: var(--color-card);
-  --rk-colors-connectButtonBackgroundError: var(--color-error);
-  --rk-colors-connectButtonInnerBackground: var(--control-bg);
-  --rk-colors-connectButtonText: var(--color-text);
-  --rk-colors-connectButtonTextError: var(--color-bg);
-  --rk-colors-connectionIndicator: var(--color-success);
-  --rk-colors-downloadBottomCardBackground: var(--color-card);
-  --rk-colors-downloadTopCardBackground: var(--color-card);
-  --rk-colors-error: var(--color-error);
-  --rk-colors-generalBorder: var(--glass-border);
-  --rk-colors-generalBorderDim: var(--separator);
-  --rk-colors-menuItemBackground: var(--color-hover);
-  --rk-colors-modalBackdrop: var(--dialog-backdrop);
-  --rk-colors-modalBackground: var(--color-card);
-  --rk-colors-modalBorder: var(--glass-border);
-  --rk-colors-modalText: var(--color-text);
-  --rk-colors-modalTextDim: var(--color-muted);
-  --rk-colors-modalTextSecondary: var(--color-muted);
-  --rk-colors-profileAction: var(--control-bg);
-  --rk-colors-profileActionHover: var(--control-hover);
-  --rk-colors-profileForeground: var(--color-card);
-  --rk-colors-selectedOptionBorder: var(--focus-color);
-  --rk-colors-standby: var(--prize-gold);
-  --rk-shadows-connectButton: none;
-  --rk-shadows-dialog: var(--dialog-shadow);
-  --rk-shadows-profileDetailsAction: none;
-  --rk-shadows-selectedOption: none;
-  --rk-shadows-selectedWallet: none;
-  --rk-shadows-walletLogo: none;
-  --rk-blurs-modalOverlay: var(--glass-blur);
+  --rk-blurs-modalOverlay: blur(0px);
+  --rk-fonts-body: SFRounded, ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --rk-radii-actionButton: 9999px;
+  --rk-radii-connectButton: 12px;
+  --rk-radii-menuButton: 12px;
+  --rk-radii-modal: 24px;
+  --rk-radii-modalMobile: 28px;
+  --rk-colors-accentColor: #3898FF;
+  --rk-colors-accentColorForeground: #FFF;
+  --rk-colors-actionButtonBorder: rgba(255, 255, 255, 0.04);
+  --rk-colors-actionButtonBorderMobile: rgba(255, 255, 255, 0.08);
+  --rk-colors-actionButtonSecondaryBackground: rgba(255, 255, 255, 0.08);
+  --rk-colors-closeButton: rgba(224, 232, 255, 0.6);
+  --rk-colors-closeButtonBackground: rgba(255, 255, 255, 0.08);
+  --rk-colors-connectButtonBackground: #1A1B1F;
+  --rk-colors-connectButtonBackgroundError: #FF494A;
+  --rk-colors-connectButtonInnerBackground: linear-gradient(0deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.15));
+  --rk-colors-connectButtonText: #FFF;
+  --rk-colors-connectButtonTextError: #FFF;
+  --rk-colors-connectionIndicator: #30E000;
+  --rk-colors-downloadBottomCardBackground: linear-gradient(126deg, rgba(0, 0, 0, 0) 9.49%, rgba(120, 120, 120, 0.2) 71.04%), #1A1B1F;
+  --rk-colors-downloadTopCardBackground: linear-gradient(126deg, rgba(120, 120, 120, 0.2) 9.49%, rgba(0, 0, 0, 0) 71.04%), #1A1B1F;
+  --rk-colors-error: #FF494A;
+  --rk-colors-generalBorder: rgba(255, 255, 255, 0.08);
+  --rk-colors-generalBorderDim: rgba(255, 255, 255, 0.04);
+  --rk-colors-menuItemBackground: rgba(224, 232, 255, 0.1);
+  --rk-colors-modalBackdrop: rgba(0, 0, 0, 0.5);
+  --rk-colors-modalBackground: #1A1B1F;
+  --rk-colors-modalBorder: rgba(255, 255, 255, 0.08);
+  --rk-colors-modalText: #FFF;
+  --rk-colors-modalTextDim: rgba(224, 232, 255, 0.3);
+  --rk-colors-modalTextSecondary: rgba(255, 255, 255, 0.6);
+  --rk-colors-profileAction: rgba(224, 232, 255, 0.1);
+  --rk-colors-profileActionHover: rgba(224, 232, 255, 0.2);
+  --rk-colors-profileForeground: rgba(224, 232, 255, 0.05);
+  --rk-colors-selectedOptionBorder: rgba(224, 232, 255, 0.1);
+  --rk-colors-standby: #FFD641;
+  --rk-shadows-connectButton: 0px 4px 12px rgba(0, 0, 0, 0.1);
+  --rk-shadows-dialog: 0px 8px 32px rgba(0, 0, 0, 0.32);
+  --rk-shadows-profileDetailsAction: 0px 2px 6px rgba(37, 41, 46, 0.04);
+  --rk-shadows-selectedOption: 0px 2px 6px rgba(0, 0, 0, 0.24);
+  --rk-shadows-selectedWallet: 0px 2px 6px rgba(0, 0, 0, 0.24);
+  --rk-shadows-walletLogo: 0px 2px 16px rgba(0, 0, 0, 0.16);
 }
-
-/* RainbowKit sizes its text in pixels, so the Text size setting scales the whole pop-up. */
-:root[data-text-size='small'] [data-rk] [role='dialog'] { zoom: 0.875; }
-:root[data-text-size='large'] [data-rk] [role='dialog'] { zoom: 1.125; }
-:root[data-text-size='xlarge'] [data-rk] [role='dialog'] { zoom: 1.375; }
-
-/* Keyboard focus is always visible, in the site's focus colour. */
-[data-rk] button:focus-visible, [data-rk] a:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
 
 /* RainbowKit's own scroll lock is an inline style the security policy blocks: stop the page here instead. */
 html:has([data-rk] [role='dialog']) { overflow: hidden; }

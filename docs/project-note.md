@@ -141,14 +141,14 @@ See [[launch-checklist]] for what is still needed before going live (CAPTCHA, em
 Logged-in players link **one** wallet to their account by signing a free message. See [[launch-checklist#Wallet linking]] for what is needed before launch.
 
 - **Where:** the account menu shows **Connect Wallet**, or the shortened address once linked. My Profile shows the address, the date it was verified and **Disconnect wallet** (with "Are you sure?").
-- **Pop-up:** RainbowKit 2.2.11 with wagmi 2, viem 2 and React Query 5. One group: MetaMask, Rabby, Glyph, WalletConnect. Other wallets a player has installed may appear too; they go through the same check.
+- **Pop-up:** RainbowKit 2.2.11 with wagmi 2, viem 2 and React Query 5, in its wide layout: wallets on the left, "What is a Wallet?" on the right; phones get RainbowKit's sheet from the bottom. One group, "Popular": MetaMask, Rabby, Glyph, WalletConnect. Other wallets a player has installed may appear too; they go through the same check.
 - **Loads only when opened:** all wallet code sits in `src/wallet/` and downloads only when Connect Wallet is clicked. The first page load is the same size as before.
 - **The proof:** the server writes a "Sign-In with Ethereum" message: *Link this wallet to the Club Impz account USERNAME. This is free: no transaction and no gas fee.* The wallet signs it with `personal_sign`. Nothing else is ever asked of a wallet; `tests/wallet-rules-check.mjs` fails if a transaction, approval or typed-data request is added.
 - **Before signing:** the player is told the shortened address will be shown on the Members page (18 and over only).
 - **Afterwards:** the browser's wallet connection is ended and anything RainbowKit, WalletConnect or Glyph saved is cleared. Switching wallet part way through stops and asks to start again.
 - **Glyph:** `toPrivyWallet` with Glyph's public app ID `cly38x0w10ac945q9yg9sm71i` (checked against `@use-glyph/sdk-react` 2.3.8). Its sign-in window comes back to this site; `src/main.jsx` hands the answer over before the page draws.
 - **WalletConnect:** needs a free project ID in `.env.local` as `VITE_WALLETCONNECT_PROJECT_ID`. Without one it stays out of the list.
-- **Look:** RainbowKit runs with `theme={null}`; its colours, fonts and corners come from the site variables in `src/wallet/wallet.css`, so every Settings option reaches it.
+- **Look:** RainbowKit's own dark theme, like rainbowkit.com. It runs with `theme={null}` (its inline theme style would break the security policy), so every `darkTheme()` value is copied into `src/wallet/wallet.css`. It stays dark in the light theme and keeps RainbowKit's rounded font and sizes; reduced motion still applies. The site's own steps after connecting (confirm, sign, done) still use the site's style.
 
 | Piece | Where |
 | --- | --- |

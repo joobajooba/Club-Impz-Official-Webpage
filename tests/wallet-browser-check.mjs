@@ -187,6 +187,7 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `
       },
       on(event, fn) { (on[event] ||= []).push(fn); },
       removeListener(event, fn) { on[event] = (on[event] || []).filter(f => f !== fn); },
+      once(event, fn) { const once = v => { this.removeListener(event, once); fn(v); }; this.on(event, once); },
     };
     window.__wallets[name] = { switchTo(address) { accounts = [address]; window.__testWallet.address = address; emit('accountsChanged', accounts); } };
     const detail = Object.freeze({ info: { uuid: crypto.randomUUID(), name, rdns,
@@ -208,6 +209,11 @@ const openConnect = async () => {
   await waitFor("!!document.querySelector('[data-rk] [role=dialog]')", "RainbowKit's pop-up", 15000);
   await sleep(400);
 };
+const shot = async name => { // SHOTS=folder node tests/wallet-browser-check.mjs  saves pictures to look at
+  if (!process.env.SHOTS) return;
+  const { data } = await send('Page.captureScreenshot', { format: 'png' });
+  (await import('node:fs')).writeFileSync(`${process.env.SHOTS}/${name}.png`, Buffer.from(data, 'base64'));
+};
 const walletButtons = () => js("[...document.querySelectorAll('[data-rk] [role=dialog] button')].map(b=>b.textContent.trim()).filter(Boolean)");
 const pick = name => js(`(()=>{const b=[...document.querySelectorAll('[data-rk] [role=dialog] button')].find(b=>b.textContent.trim().startsWith(${JSON.stringify(name)}));if(!b)throw new Error('no wallet '+${JSON.stringify(name)});b.click()})()`);
 const reset = async () => {
@@ -221,6 +227,7 @@ const walletStorage = () => js("[...Object.keys(localStorage),...Object.keys(ses
 console.log('Connect Wallet in the browser (made-up player and test wallets)');
 await size(1440);
 await go('/');
+await js('ClubSettings.reset()'); // a stopped earlier run may have left a setting on
 
 await check('the menu shows Connect Wallet to a logged-in player, and no wallet code is loaded before it is opened', async () => {
   await click('.card-nav__avatar'); await sleep(150);
@@ -232,25 +239,58 @@ await check('the menu shows Connect Wallet to a logged-in player, and no wallet 
 });
 
 await check("RainbowKit's pop-up lists the wallets in one group: MetaMask, Rabby, Glyph (WalletConnect waits for its project ID)", async () => {
-  await openConnect();
+  await openConnect(); await shot('computer');
   const text = await js("document.querySelector('[data-rk] [role=dialog]').textContent");
   const buttons = await walletButtons();
   for (const name of ['MetaMask', 'Rabby', 'Glyph']) assert.ok(buttons.some(b => b.startsWith(name)), `${name} missing: ${buttons}`);
   if (!process.env.VITE_WALLETCONNECT_PROJECT_ID) assert.ok(!buttons.some(b => /WalletConnect/.test(b)), 'WalletConnect shown without a project ID');
-  assert.equal((text.match(/Wallets/g) || []).length, 1, 'more than one group');
+  assert.equal((text.match(/Popular/g) || []).length, 1, 'the "Popular" group is missing or repeated');
+});
+
+await check('computer: the wide layout, with the wallets on the left and "What is a Wallet?" on the right', async () => {
+  const r = await js(`(()=>{const d=document.querySelector('[data-rk] [role=document]');const find=t=>[...d.querySelectorAll('*')].find(e=>e.children.length===0&&e.textContent.trim()===t);
+    const box=e=>e&&e.getBoundingClientRect();const c=box(find('Connect a Wallet')),w=box(find('What is a Wallet?')),g=box(find('Get a Wallet')),l=box(find('Learn More'));
+    const close=d.querySelector('button[aria-label=Close]');
+    return {panel:Math.round(box(d).width),left:c&&c.x,right:w&&w.x,get:!!g,learn:!!l,close:!!close&&getComputedStyle(close).borderRadius}})()`);
+  assert.ok(r.panel >= 700, `pop-up only ${r.panel}px wide`);
+  assert.ok(r.left < r.right, 'the panels are not side by side');
+  assert.ok(r.get && r.learn, 'Get a Wallet or Learn More missing');
+  assert.ok(r.close, 'no close button');
+  if (process.env.DEBUG === 'more') console.log('       backdrops:', await js("[...document.querySelectorAll('[data-rk] *')].map(e=>[e.tagName,e.getAttribute('role'),getComputedStyle(e).backgroundColor,Math.round(e.getBoundingClientRect().width),getComputedStyle(e).opacity,getComputedStyle(e).animationName]).filter(x=>x[3]>=1000).slice(0,6)"));
+});
+
+await check('wallet logos load', async () => {
+  const logos = await js("[...document.querySelectorAll('[data-rk] [role=dialog] img, [data-rk] [role=dialog] [style*=background-image]')].map(e=>e.tagName==='IMG'?(e.complete&&e.naturalWidth>0):true)");
+  assert.ok(logos.length >= 3, `only ${logos.length} logos`);
+  assert.ok(logos.every(Boolean), 'a logo did not load');
+});
+
+await check('"Get a Wallet" opens its own screen, with its pictures loaded, and Back returns', async () => {
+  await clickText('Get a Wallet'); await sleep(800); await shot('get-a-wallet');
+  const imgs = await js("[...document.querySelectorAll('[data-rk] [role=dialog] img')].map(i=>i.complete&&i.naturalWidth>0)");
+  assert.ok(imgs.length >= 2 && imgs.every(Boolean), `pictures: ${imgs}`);
+  await js("[...document.querySelectorAll('[data-rk] [role=dialog] button')].find(b=>b.textContent.trim()==='Back').click()"); await sleep(500);
+  assert.ok(await js("[...document.querySelectorAll('[data-rk] h1')].some(h=>h.textContent==='Connect a Wallet')"));
 });
 
 await check('the page behind the pop-up does not scroll (our own scroll lock)', async () => {
   assert.equal(await js("getComputedStyle(document.documentElement).overflow"), 'hidden');
 });
 
-await check('the pop-up uses the site colours and fonts (theme from wallet.css, no inline theme)', async () => {
+await check("the pop-up uses RainbowKit's dark theme and rounded font (from wallet.css, no inline theme)", async () => {
   const r = await js(`(()=>{const d=document.querySelector('[data-rk] [role=dialog]');const box=[...d.querySelectorAll('*')].find(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)');
-    const root=getComputedStyle(document.documentElement);return {bg:getComputedStyle(box).backgroundColor,font:getComputedStyle(d).fontFamily,inlineTheme:!!document.querySelector('style[data-rk], [data-rk] style'),
+    const root=getComputedStyle(document.documentElement);return {bg:getComputedStyle(box).backgroundColor,font:getComputedStyle([...d.querySelectorAll('h1')].find(h=>h.textContent==='Connect a Wallet')).fontFamily,inlineTheme:!!document.querySelector('style[data-rk], [data-rk] style'),
       card:root.getPropertyValue('--color-card').trim()}})()`);
-  assert.equal(r.bg, 'rgb(42, 42, 42)'); // --color-card in the dark theme
-  assert.match(r.font, /system-ui/);
+  assert.equal(r.bg, 'rgb(26, 27, 31)'); // #1A1B1F, RainbowKit's dark modal background
+  assert.match(r.font, /^SFRounded, ui-rounded/);
   assert.equal(r.inlineTheme, false);
+});
+
+await check('the round close button closes it', async () => {
+  await click("[data-rk] [role=dialog] button[aria-label=Close]"); await sleep(600);
+  assert.equal(await modalOpen(), false);
+  assert.deepEqual(server.calls, []);
+  await openConnect();
 });
 
 await check('closing the pop-up without choosing does nothing and leaves nothing saved', async () => {
@@ -401,7 +441,8 @@ await check('keyboard only: Tab to the menu, Enter on Connect Wallet, choose a w
   await waitFor("!!document.querySelector('[data-rk] [role=dialog]')", "RainbowKit's pop-up", 15000); await sleep(500);
   for (let i = 0; i < 12 && !/^MetaMask/.test(await js("document.activeElement?.textContent?.trim() ?? ''")); i++) await key('Tab', 'Tab', 9);
   assert.match(await js("document.activeElement.textContent.trim()"), /^MetaMask/);
-  assert.equal(await js("getComputedStyle(document.activeElement).outlineStyle"), 'solid', 'no visible focus ring');
+  const ring = await js("(()=>{const s=getComputedStyle(document.activeElement);return s.outlineStyle+' '+s.outlineWidth+' '+s.outlineColor+' | '+s.boxShadow+' | '+s.backgroundColor})()");
+  assert.doesNotMatch(ring, /^none/, `no visible focus ring: ${ring}`);
   await key('Enter', 'Enter', 13);
   await waitFor("document.querySelector('dialog.wallet-dialog')?.open", 'the confirm step');
   for (let i = 0; i < 6 && (await js("document.activeElement?.textContent")) !== 'Sign free message'; i++) await key('Tab', 'Tab', 9);
@@ -412,29 +453,37 @@ await check('keyboard only: Tab to the menu, Enter on Connect Wallet, choose a w
 
 await check('phone size: the pop-up and the notice fit a 320px screen', async () => {
   await reset();
+  // RainbowKit picks its phone layout from the browser's identity (like a real phone), not the width.
+  await send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
   await size(320, 640, true); await go('/');
   await openConnect();
-  const r = await js("(()=>{const b=document.querySelector('[data-rk] [role=document]').getBoundingClientRect();return [b.left,b.right,document.documentElement.scrollWidth]})()");
+  await shot('phone');
+  const r = await js("(()=>{const b=document.querySelector('[data-rk] [role=document]').getBoundingClientRect();return [b.left,b.right,document.documentElement.scrollWidth,b.bottom,innerHeight]})()");
   assert.ok(r[0] >= -0.5 && r[1] <= 320.5 && r[2] <= 320, `pop-up ${r}`);
+  assert.ok(Math.abs(r[3] - r[4]) <= 1, `not a sheet at the bottom: ends at ${r[3]} of ${r[4]}`);
+  const tops = await js("[...document.querySelectorAll('[data-rk] [role=dialog] img')].filter(i=>i.width>=40).map(i=>Math.round(i.getBoundingClientRect().top))");
+  assert.ok(tops.length >= 2 && new Set(tops).size === 1, `logos not in a row: ${tops}`); // Rabby has no phone app, so phones show two
   await pick('MetaMask');
   await waitFor("document.querySelector('dialog.wallet-dialog')?.open", 'the confirm step');
   const d = await js("(()=>{const b=document.querySelector('dialog.wallet-dialog').getBoundingClientRect();return [b.left,b.right,document.documentElement.scrollWidth]})()");
   assert.ok(d[0] >= 0 && d[1] <= 320 && d[2] <= 320, `notice ${d}`);
-  await clickText('Cancel'); await size(1440);
+  await clickText('Cancel');
+  await send('Emulation.setUserAgentOverride', { userAgent: '' }); await size(1440);
 });
 
-await check('Settings: light, high contrast, big text, easy font and reduced motion reach the pop-up', async () => {
+await check('Settings: the pop-up stays dark in light and high contrast, keeps its own font and size, and reduced motion still works', async () => {
   await reset();
   await js("ClubSettings.set('theme','light');ClubSettings.set('contrast','on');ClubSettings.set('textSize','xlarge');ClubSettings.set('easyFont','on');ClubSettings.set('motion','reduce')");
-  await openConnect();
+  await openConnect(); await shot('light-theme');
   const r = await js(`(()=>{const d=document.querySelector('[data-rk] [role=dialog]');const s=getComputedStyle(d);
     const box=[...d.querySelectorAll('*')].find(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)');
     const any=[...d.querySelectorAll('*')].map(e=>getComputedStyle(e)).find(c=>parseFloat(c.transitionDuration)>0||parseFloat(c.animationDuration)>0);
-    return {bg:getComputedStyle(box).backgroundColor,text:s.color,zoom:s.zoom,font:s.fontFamily,moving:!!any}})()`);
-  assert.equal(r.bg, 'rgb(255, 255, 255)');
-  assert.equal(r.text, 'rgb(0, 0, 0)');
-  assert.equal(r.zoom, '1.375');
-  assert.match(r.font, /Verdana/);
+    const h=[...d.querySelectorAll('h1')].find(h=>h.textContent==='Connect a Wallet');
+    return {bg:getComputedStyle(box).backgroundColor,text:getComputedStyle(h).color,zoom:s.zoom,font:getComputedStyle(h).fontFamily,moving:!!any}})()`);
+  assert.equal(r.bg, 'rgb(26, 27, 31)');
+  assert.equal(r.text, 'rgb(255, 255, 255)');
+  assert.equal(r.zoom, '1');
+  assert.match(r.font, /^SFRounded, ui-rounded/);
   assert.equal(r.moving, false);
   await key('Escape', 'Escape', 27); await sleep(300);
   await js('ClubSettings.reset()');
