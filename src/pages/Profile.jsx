@@ -67,6 +67,7 @@ export default function Profile() {
             <option value="">Prefer not to say</option>
             {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
           </select>
+          <p className="form__hint">Shown next to your username on the Members page if you are 18 or over.</p>
         </div>
         <label className="form__check">
           <input type="checkbox" checked={news} onChange={e => setNews(e.target.checked)} />

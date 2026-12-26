@@ -1,0 +1,131 @@
+.members {
+  width: min(var(--members-width), 100%);
+  margin: 0 auto;
+  padding: 40px max(var(--edge-gap), 16px) 64px;
+}
+
+.members__header { margin-bottom: 24px; }
+.members__header h1 { margin: 0; font-size: clamp(30px, 4vw, 44px); letter-spacing: -0.02em; }
+.members__header p { margin: 6px 0 0; color: var(--color-muted); }
+
+/* Brand gradient frame with stepped corners, like pixel art. */
+.members__frame, .members__table {
+  --p: var(--members-pixel);
+  clip-path: polygon(
+    0 calc(2 * var(--p)), var(--p) calc(2 * var(--p)), var(--p) var(--p), calc(2 * var(--p)) var(--p), calc(2 * var(--p)) 0,
+    calc(100% - 2 * var(--p)) 0, calc(100% - 2 * var(--p)) var(--p), calc(100% - var(--p)) var(--p), calc(100% - var(--p)) calc(2 * var(--p)), 100% calc(2 * var(--p)),
+    100% calc(100% - 2 * var(--p)), calc(100% - var(--p)) calc(100% - 2 * var(--p)), calc(100% - var(--p)) calc(100% - var(--p)), calc(100% - 2 * var(--p)) calc(100% - var(--p)), calc(100% - 2 * var(--p)) 100%,
+    calc(2 * var(--p)) 100%, calc(2 * var(--p)) calc(100% - var(--p)), var(--p) calc(100% - var(--p)), var(--p) calc(100% - 2 * var(--p)), 0 calc(100% - 2 * var(--p))
+  );
+}
+.members__frame { padding: 3px; background: var(--brand-gradient); }
+
+.members__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-row);
+  font-variant-numeric: tabular-nums;
+}
+
+.members__table th, .members__table td { padding: 12px 14px; text-align: left; }
+.members__table thead th {
+  padding-block: 16px;
+  background: var(--color-card);
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (min-width: 861px) {
+  .members__table tr > :first-child { padding-left: 24px; }
+  .members__table tr > :last-child { padding-right: 24px; }
+  .members__table tr > :nth-child(n + 5) { text-align: right; }
+}
+
+.members__row { border-top: 1px solid var(--color-placeholder); }
+.members__row:hover { background: var(--color-card-hover); }
+
+.members__pic { position: relative; width: 1%; }
+.members__avatar {
+  display: grid;
+  place-items: center;
+  width: var(--members-avatar);
+  height: var(--members-avatar);
+  border-radius: var(--avatar-radius);
+  background: var(--color-placeholder);
+  color: var(--color-text);
+  font-size: 20px;
+  font-weight: 700;
+}
+.members__name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+
+/* The three biggest collections: a medal-coloured edge and number. */
+.members__row[data-place='1'] { --place: var(--color-place-1); }
+.members__row[data-place='2'] { --place: var(--color-place-2); }
+.members__row[data-place='3'] { --place: var(--color-place-3); }
+.members__row[data-place] .members__avatar { outline: 3px solid var(--place); }
+.members__place {
+  position: absolute;
+  left: calc(24px + var(--members-avatar) - 12px);
+  bottom: 6px;
+  min-width: 22px;
+  padding: 2px 0;
+  border-radius: var(--avatar-radius);
+  background: var(--place);
+  color: var(--color-on-place);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.members__count { font-size: 17px; font-weight: 600; }
+.members__count--total { font-size: 22px; font-weight: 800; }
+.members__count--t1 { color: var(--color-tier-1); }
+.members__count--t2 { color: var(--color-tier-2); }
+.members__count--t3 { color: var(--color-tier-3); }
+.members__count[data-zero], .members__none { color: var(--color-muted); font-weight: 400; }
+
+.members__status p { margin: 20px 0 0; color: var(--color-muted); }
+.members__status .members__error { color: var(--color-error); }
+.members__button {
+  min-height: 46px;
+  margin-top: 20px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.members__button:hover { background: var(--color-card-hover); }
+.members__button:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+
+/* Small screens: each member becomes a card, in the same order. */
+@media (max-width: 860px) {
+  .members__table, .members__table tbody { display: block; }
+  .members__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .members__table .members__row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px 8px;
+    padding: 18px 16px;
+  }
+  .members__row:first-child { border-top: 0; }
+  .members__table .members__row > * { padding: 0; text-align: left; }
+  .members__row > .members__pic { grid-column: 1; width: auto; }
+  .members__row > .members__name { grid-column: 2 / -1; align-self: center; }
+  .members__row > :nth-child(3), .members__row > :nth-child(4) { grid-column: span 2; }
+  .members__row > [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .members__row > .members__count { align-self: end; }
+  .members__place { left: calc(var(--members-avatar) - 12px); bottom: -5px; }
+}

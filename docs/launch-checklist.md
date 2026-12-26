@@ -41,9 +41,15 @@ impz.club currently runs the old website and an old Supabase database.
 
 - [ ] Decide whether anything in the old database (players, data) must be kept or moved. Back it up first.
 - [ ] Host the new site (with every security header from `vite.config.js`).
+- [ ] **Before moving it:** every Impling's details live on the old site (`https://www.impz.club/api/metadata/1` to `/2222`, and `/avatars/`). The collection's contract points there, so the new host must answer the same addresses, or OpenSea and wallets lose the names, pictures and traits.
 - [ ] Point impz.club at the new host. The old site stops being reachable there.
 - [ ] Update Supabase Site URL and Redirect URLs to `https://impz.club`, and set the login function's `ALLOWED_ORIGINS` to `https://impz.club`.
 - [ ] Remove `localhost` from the live Turnstile widget (or use a separate production widget).
+
+## Members page
+
+- [ ] Say in the Privacy Policy that username, region (18 and over only), join date and Impz counts are shown publicly.
+- [ ] Consider a private Robinhood Chain address (for example from Alchemy) if the free public one is too slow: `npx supabase secrets set ROBINHOOD_RPC_URL=...`.
 
 ## Legal
 

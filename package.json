@@ -5,7 +5,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "vite build && vite preview",
-    "test": "vite build && node tests/browser-check.mjs"
+    "test": "vite build && node tests/browser-check.mjs",
+    "impz-tiers": "npx deno run -A --config supabase/functions/members/deno.json scripts/build-impz-tiers.mjs"
   },
   "repository": {
     "type": "git",
