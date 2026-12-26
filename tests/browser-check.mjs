@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { PREVIEW_HEADERS } from '../vite.config.js';
 import { PAGES } from '../src/siteMap.js';
 import { LINKS } from '../src/siteLinks.js';
+import { EVENTS } from '../src/events.js';
+import * as cal from '../src/lib/calendar.js';
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 8091;
@@ -688,6 +690,232 @@ try {
     });
   }
   await size(1440);
+
+  console.log('Club Calendar');
+  const CAL = '/community/club-calendar';
+  // Pretend the clock says `iso` on the next page loads (removed again with the returned id).
+  const fakeNow = async iso => (await send('Page.addScriptToEvaluateOnNewDocument', { source:
+    `{const R=Date,t=R.parse(${JSON.stringify(iso)});globalThis.Date=class extends R{constructor(...a){super(...(a.length?a:[t]))}static now(){return t}}}` })).identifier;
+  const realNow = id => send('Page.removeScriptToEvaluateOnNewDocument', { identifier: id });
+  const popupOpen = () => js("document.querySelector('.cal-dialog').open");
+  const monthShown = () => js("document.querySelector('.cal__month').textContent");
+  await size(1440, 900);
+
+  await check('date rules: GMT days, 6 x 7 grid, December to January, hide 3 hours after start, Manila time', async () => {
+    const all = cal.prepare(EVENTS);
+    const first = all.find(e => e.name === 'Club Impz 1st Official Event');
+    assert.equal(first.start.toISOString(), '2027-01-19T19:00:00.000Z');
+    assert.equal(cal.fullDate(first.start), 'Tuesday 19 January 2027');
+    assert.equal(cal.localTime(first.start, 'Asia/Manila'), 'Wednesday 20 January, 3:00 AM');
+    assert.equal(cal.localTime(first.start, 'America/Los_Angeles'), 'Tuesday 19 January, 11:00 AM');
+    const grid = cal.monthGrid({ year: 2027, month: 0 });
+    assert.equal(grid.length, 42);
+    assert.deepEqual([grid[0].key, grid[41].key], ['2026-12-27', '2027-02-06']);
+    assert.deepEqual(cal.shiftMonth({ year: 2026, month: 11 }, 1), { year: 2027, month: 0 });
+    assert.deepEqual(cal.shiftMonth({ year: 2027, month: 0 }, -1), { year: 2026, month: 11 });
+    const now = new Date('2026-12-26T00:00:00Z');
+    assert.deepEqual(cal.parseMonth('2027-13', now), { year: 2026, month: 11 }, 'bad month accepted');
+    assert.deepEqual(cal.parseMonth('<b>', now), { year: 2026, month: 11 });
+    assert.deepEqual(cal.parseMonth('2027-01', now), { year: 2027, month: 0 });
+    assert.ok(cal.upcoming([first], new Date('2027-01-19T21:59:00Z')).length === 1, 'hidden too early');
+    assert.ok(cal.upcoming([first], new Date('2027-01-19T22:00:00Z')).length === 0, 'still shown 3 hours after');
+    const link = new URL(cal.googleLink(first));
+    assert.equal(link.origin + link.pathname, 'https://calendar.google.com/calendar/render');
+    assert.equal(link.searchParams.get('dates'), '20270119T190000Z/20270119T200000Z'); // 1 hour, for Google only
+    assert.equal(link.searchParams.get('text'), 'Club Impz 1st Official Event');
+  });
+
+  await check('January 2027: the event sits on Tuesday 19 January with a gradient edge; 42 days, others faded', async () => {
+    await go(`${CAL}?month=2027-01`);
+    assert.equal(await js('document.title'), 'Club Calendar | Club Impz');
+    assert.equal(await js("document.querySelector('h1').textContent"), 'Club Calendar');
+    assert.equal(await js("document.querySelector('.cal-page__intro').textContent"), 'Every Club Impz event in one place. All times are in GMT.');
+    assert.equal(await monthShown(), 'January 2027');
+    const r = await js(`(()=>{const days=[...document.querySelectorAll('.cal__day')];const day=document.querySelector('[data-date="2027-01-19"]');const ev=day.querySelector('.cal__event');
+      return {n:days.length,faded:days.filter(d=>d.hasAttribute('data-faded')).length,first:days[0].dataset.date,withEvents:days.filter(d=>d.querySelector('.cal__event')).map(d=>d.dataset.date),
+        name:ev.querySelector('.cal__event-name').textContent,time:ev.querySelector('.cal__event-time').textContent,edge:getComputedStyle(ev).backgroundImage,dots:getComputedStyle(ev.firstChild).textOverflow,
+        h:Math.round(day.getBoundingClientRect().height),cols:new Set(days.slice(0,7).map(d=>Math.round(d.getBoundingClientRect().left))).size,
+        weekdays:[...document.querySelectorAll('.cal__weekday-long')].map(w=>w.textContent).join(' ')}})()`);
+    assert.deepEqual([r.n, r.faded, r.first, r.cols], [42, 11, '2026-12-27', 7]);
+    assert.deepEqual(r.withEvents, ['2027-01-19']);
+    assert.deepEqual([r.name, r.time, r.dots], ['Club Impz 1st Official Event', '19:00', 'ellipsis']);
+    assert.match(r.edge, /linear-gradient\(rgb\(241, 47, 56\), rgb\(35, 86, 246\)\)/);
+    assert.equal(r.h, 118);
+    assert.equal(r.weekdays, 'Sun Mon Tue Wed Thu Fri Sat');
+    assert.deepEqual(await js('window.__csp'), []);
+  });
+
+  await check('pop-up: name, date, GMT time, local time, host, place, Google button in a new tab; closes with X', async () => {
+    await clickEl('[data-date="2027-01-19"] .cal__event'); await sleep(300);
+    assert.ok(await popupOpen());
+    const r = await js(`(()=>{const d=document.querySelector('.cal-dialog');const facts=Object.fromEntries([...d.querySelectorAll('dt')].map(t=>[t.textContent,t.nextElementSibling.textContent]));
+      const a=d.querySelector('.cal-dialog__add');return {title:d.querySelector('h2').textContent,facts,a:a.textContent,target:a.target,rel:a.rel,href:a.href,bg:getComputedStyle(a).backgroundImage}})()`);
+    assert.equal(r.title, 'Club Impz 1st Official Event');
+    assert.deepEqual({ ...r.facts, 'Your local time': undefined }, { Date: 'Tuesday 19 January 2027', Time: '19:00 GMT', 'Your local time': undefined, 'Hosted by': 'J00BA', Place: 'Club Impz' });
+    assert.ok(r.facts['Your local time']);
+    assert.match(r.a, /^Add to Google Calendar/);
+    assert.deepEqual([r.target, r.rel], ['_blank', 'noopener noreferrer']);
+    assert.ok(r.href.startsWith('https://calendar.google.com/calendar/render?'));
+    assert.match(r.bg, /linear-gradient/);
+    assert.equal(await js("document.querySelector('.card-nav').inert || getComputedStyle(document.querySelector('.cal-dialog')).position"), 'fixed'); // a real modal on top
+    await clickEl('.cal-dialog__close'); await sleep(200);
+    assert.equal(await popupOpen(), false);
+  });
+
+  await check('Manila visitor: still on 19 January, and "Your local time" says Wednesday 20 January, 3:00 AM', async () => {
+    await send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Manila' });
+    try {
+      await go(`${CAL}?month=2027-01`);
+      assert.deepEqual(await js("[...document.querySelectorAll('.cal__day')].filter(d=>d.querySelector('.cal__event')).map(d=>d.dataset.date)"), ['2027-01-19']);
+      await clickEl('[data-date="2027-01-19"] .cal__event'); await sleep(300);
+      assert.equal(await js("document.querySelector('.cal-dialog__local').textContent"), 'Wednesday 20 January, 3:00 AM');
+      await send('Emulation.setTimezoneOverride', { timezoneId: 'America/Los_Angeles' });
+      await go(`${CAL}?month=2027-01`);
+      await clickEl('[data-date="2027-01-19"] .cal__event'); await sleep(300);
+      assert.equal(await js("document.querySelector('.cal-dialog__local').textContent"), 'Tuesday 19 January, 11:00 AM');
+      assert.equal(await js("document.querySelector('.cal-dialog dd').textContent"), 'Tuesday 19 January 2027', 'GMT date moved');
+    } finally { await send('Emulation.setTimezoneOverride', { timezoneId: '' }); }
+  });
+
+  await check('pop-up closes with Escape and with a click outside; focus goes back to the event', async () => {
+    await go(`${CAL}?month=2027-01`);
+    await js("document.querySelector('[data-date=\"2027-01-19\"] .cal__event').focus()");
+    await key('Enter', 'Enter', 13); await sleep(300);
+    assert.ok(await popupOpen(), 'Enter did not open it');
+    assert.ok(await js("document.querySelector('.cal-dialog').contains(document.activeElement)"), 'focus not in the pop-up');
+    await key('Tab', 'Tab', 9);
+    assert.ok(await js("document.querySelector('.cal-dialog').contains(document.activeElement)"), 'Tab left the pop-up');
+    await key('Escape', 'Escape', 27); await sleep(200);
+    assert.equal(await popupOpen(), false, 'Escape');
+    assert.ok(await js("document.activeElement.matches('[data-date=\"2027-01-19\"] .cal__event')"), 'focus not returned');
+    await clickEl('.cal__up'); await sleep(300);
+    assert.ok(await popupOpen(), 'Coming up row');
+    await clickAt(20, 450); await sleep(200);
+    assert.equal(await popupOpen(), false, 'outside click');
+    assert.ok(await js("document.activeElement.matches('.cal__up')"), 'focus not returned to Coming up');
+  });
+
+  await check('keyboard: Tab reaches the arrows, Today and the event; arrows work with Enter', async () => {
+    await go(`${CAL}?month=2027-01`);
+    await js("document.querySelector('.cal-page__intro').setAttribute('tabindex','-1');document.querySelector('.cal-page__intro').focus()");
+    const order = [];
+    for (let i = 0; i < 5; i++) { await key('Tab', 'Tab', 9); order.push(await js("document.activeElement.getAttribute('aria-label')||document.activeElement.className")); }
+    assert.deepEqual(order, ['Previous month', 'Next month', 'cal__control cal__today', 'cal__event', 'cal__up']);
+    await js("document.querySelector('[aria-label=\"Next month\"]').focus()");
+    await key('Enter', 'Enter', 13); await sleep(100);
+    assert.equal(await monthShown(), 'February 2027');
+  });
+
+  await check('month arrows: December 2026 → January 2027 → back; the address follows; bad months fall back', async () => {
+    await go(`${CAL}?month=2026-12`);
+    assert.equal(await monthShown(), 'December 2026');
+    await clickEl('[aria-label="Next month"]'); await sleep(100);
+    assert.equal(await monthShown(), 'January 2027');
+    assert.equal(await js('location.search'), '?month=2027-01');
+    assert.equal(await js("document.querySelectorAll('[data-date=\"2027-01-19\"] .cal__event').length"), 1);
+    await clickEl('[aria-label="Previous month"]'); await sleep(100);
+    await clickEl('[aria-label="Previous month"]'); await sleep(100);
+    assert.equal(await monthShown(), 'November 2026');
+    await go(`${CAL}?month=2027-13`);
+    assert.equal(await monthShown(), cal.monthTitle(cal.parseMonth(null, new Date())));
+  });
+
+  await check('opens on the current month; Today comes back to it and outlines today (by GMT)', async () => {
+    const id = await fakeNow('2027-01-19T23:30:00Z'); // 07:30 on the 20th in Manila: today is still the 19th in GMT
+    await send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Manila' });
+    try {
+      await go(CAL);
+      assert.equal(await monthShown(), 'January 2027', 'did not open on the current month');
+      const today = () => js("[...document.querySelectorAll('[aria-current=date]')].map(d=>[d.dataset.date,getComputedStyle(d).boxShadow])");
+      let t = await today();
+      assert.equal(t.length, 1); assert.equal(t[0][0], '2027-01-19'); assert.match(t[0][1], /0px 0px 0px 2px inset/);
+      await clickEl('[aria-label="Next month"]'); await sleep(100); await clickEl('[aria-label="Next month"]'); await sleep(100);
+      assert.equal(await monthShown(), 'March 2027', 'next twice');
+      assert.deepEqual(await today(), []);
+      await clickEl('.cal__today'); await sleep(100);
+      assert.equal(await monthShown(), 'January 2027', 'Today');
+      assert.equal(await js('location.search'), '', 'Today left a month in the address');
+      t = await today(); assert.equal(t[0][0], '2027-01-19');
+    } finally { await realNow(id); await send('Emulation.setTimezoneOverride', { timezoneId: '' }); }
+  });
+
+  await check('Coming up: soonest first with date block, weekday, time, host, place; gone 3 hours after start', async () => {
+    let id = await fakeNow('2027-01-19T21:59:00Z');
+    try {
+      await go(CAL);
+      const r = await js(`(()=>{const b=document.querySelector('.cal__up');return {block:b.querySelector('.cal__date-block').innerText.replace(/\\s+/g,' '),bg:getComputedStyle(b.querySelector('.cal__date-block')).backgroundImage,
+        text:[...b.querySelectorAll('.cal__up-name, .cal__up-meta')].map(e=>e.textContent)}})()`);
+      assert.equal(r.block, '19 JAN');
+      assert.match(r.bg, /linear-gradient/);
+      assert.deepEqual(r.text, ['Club Impz 1st Official Event', 'Tuesday · 19:00 GMT', 'Hosted by J00BA · Club Impz']);
+    } finally { await realNow(id); }
+    id = await fakeNow('2027-01-19T22:00:00Z');
+    try {
+      await go(CAL);
+      assert.equal(await js("document.querySelectorAll('.cal__up').length"), 0);
+      assert.equal(await js("document.querySelector('.cal__none').textContent"), 'No upcoming events.');
+    } finally { await realNow(id); }
+  });
+
+  for (const [w, h, mobile, side] of [[320, 700, true, 'below'], [390, 844, true, 'below'], [820, 1180, true, 'below'], [1440, 900, false, 'right'], [3440, 1440, false, 'right']]) {
+    await check(`${w}px: 7 columns, no sideways scrolling, Coming up ${side}${mobile && w < 600 ? ', events as bars, tap a day to open' : ''}`, async () => {
+      await size(w, h, mobile); await go(`${CAL}?month=2027-01`);
+      const r = await js(`(()=>{const q=s=>{const b=document.querySelector(s).getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height}};const days=[...document.querySelectorAll('.cal__day')];
+        const name=document.querySelector('.cal__event-name');return {sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,iw:innerWidth,
+        cols:new Set(days.map(d=>Math.round(d.getBoundingClientRect().left))).size,right:Math.max(...days.map(d=>d.getBoundingClientRect().right)),
+        grid:q('.cal__grid'),side:q('.cal__side'),nameW:name.getBoundingClientRect().width,bar:q('.cal__event').height,dayH:days[0].getBoundingClientRect().height}})()`);
+      assert.ok(r.sw <= r.cw && r.iw === r.cw, `scrolls sideways (${r.sw})`);
+      assert.equal(r.cols, 7);
+      assert.ok(r.right <= r.cw, 'a day is off screen');
+      if (side === 'below') assert.ok(r.side.top > r.grid.bottom, 'Coming up not below');
+      else { assert.ok(r.side.left > r.grid.right, 'Coming up not on the right'); assert.equal(Math.round(r.side.width), 340); assert.equal(Math.round(r.dayH), 118); }
+      if (w < 600) {
+        assert.ok(r.nameW <= 1 && r.bar <= 8, `events show text on a phone (${r.nameW}, ${r.bar})`);
+        const [x, y] = await js("(()=>{const r=document.querySelector('[data-date=\"2027-01-19\"]').getBoundingClientRect();return [r.left+4,r.bottom-4]})()");
+        await clickAt(x, y); await sleep(300); // a corner of the day, away from the bar
+        assert.ok(await popupOpen(), 'tapping the day did not open the event');
+        await key('Escape', 'Escape', 27); await sleep(200);
+      }
+      if (side === 'right') { // stays in view while scrolling
+        await js('scrollTo(0, document.scrollingElement.scrollHeight)'); await sleep(100);
+        const top = await js("document.querySelector('.cal__side').getBoundingClientRect().top");
+        const navbar = await js("document.querySelector('.card-nav').getBoundingClientRect().height");
+        if (await js('scrollY') > 300) assert.ok(Math.abs(top - navbar - 16) < 2, `Coming up scrolled away (${top})`);
+      }
+    });
+  }
+  await size(1440, 900);
+
+  await check('calendar follows the settings: light, high contrast, see-through, text size, easy font, spacing, motion', async () => {
+    await go(`${CAL}?month=2027-01`);
+    const look = async () => (await sleep(400), js(`(()=>{const d=document.querySelector('[data-date="2027-01-19"]');const ev=d.querySelector('.cal__event');return {day:getComputedStyle(d).backgroundColor,
+      text:getComputedStyle(d).color,ev:getComputedStyle(ev).backgroundColor,edge:getComputedStyle(d).boxShadow,font:getComputedStyle(document.querySelector('.cal__month')).fontFamily,
+      size:getComputedStyle(document.querySelector('.cal__num')).fontSize}})()`)); // waits 400ms first: colours fade for 0.2s
+    let r = await look();
+    assert.deepEqual([r.day, r.text, r.ev], ['rgb(42, 42, 42)', 'rgb(244, 244, 245)', 'rgb(56, 56, 56)']);
+    await js("ClubSettings.set('theme','light')"); r = await look();
+    assert.deepEqual([r.day, r.text, r.ev], ['rgb(236, 236, 239)', 'rgb(24, 24, 27)', 'rgb(255, 255, 255)']);
+    await js("ClubSettings.set('contrast','on')"); r = await look();
+    assert.match(r.edge, /rgb\(0, 0, 0\)/, 'no edges in high contrast light');
+    await js("ClubSettings.set('theme','dark')"); r = await look();
+    assert.deepEqual([r.day, r.ev], ['rgb(0, 0, 0)', 'rgb(0, 0, 0)']); assert.match(r.edge, /rgb\(255, 255, 255\)/);
+    await js("ClubSettings.reset();ClubSettings.set('easyFont','on');ClubSettings.set('textSize','xlarge')"); r = await look();
+    assert.match(r.font, /^Verdana/); assert.equal(r.size, '20.625px');
+    await js("ClubSettings.reset();ClubSettings.set('transparency','reduce');ClubSettings.set('motion','reduce')");
+    await clickEl('[data-date="2027-01-19"] .cal__event'); await sleep(100);
+    const d = await js("(()=>{const d=document.querySelector('.cal-dialog'),b=getComputedStyle(d,'::backdrop');return {anim:getComputedStyle(d).animationName,blur:b.backdropFilter,bg:b.backgroundColor}})()");
+    assert.deepEqual(d, { anim: 'none', blur: 'none', bg: 'rgba(0, 0, 0, 0.85)' });
+    await key('Escape', 'Escape', 27); await sleep(100);
+    for (const w of [320, 390]) {
+      await js("ClubSettings.reset();ClubSettings.set('textSize','xlarge');ClubSettings.set('spacing','roomy');ClubSettings.set('easyFont','on')");
+      await size(w, 800, true); await go(`${CAL}?month=2027-01`);
+      assert.ok(await js('document.documentElement.scrollWidth <= document.documentElement.clientWidth && innerWidth === document.documentElement.clientWidth'), `${w}px scrolls sideways with big text`);
+      await clickEl('[data-date="2027-01-19"]'); await sleep(200);
+      assert.ok(await js("(()=>{const r=document.querySelector('.cal-dialog').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()"), `${w}px pop-up too wide`);
+      await key('Escape', 'Escape', 27); await sleep(100);
+    }
+    await js('ClubSettings.reset()'); await size(1440, 900);
+  });
 
   console.log('Touch, keyboard, reduced motion');
   await check('touch: tap opens, tap a link navigates, tap outside closes', async () => {

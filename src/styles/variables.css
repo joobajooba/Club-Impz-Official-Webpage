@@ -84,6 +84,36 @@
   --imp-tile-cool: #1B2550;
   --imp-tile-dusk: #38204F;
   --prize-gold: #F2A900;
+
+  /* Club Calendar */
+  --cal-page-width: 1560px;
+  --cal-page-top: clamp(28px, 4vw, 56px);
+  --cal-page-gap: var(--page-gap);
+  --cal-page-gap-phone: 12px;
+  --cal-side-width: 340px;           /* "Coming up" panel */
+  --cal-columns-gap: 24px;
+  --cal-day-height: 118px;
+  --cal-day-height-phone: 56px;
+  --cal-gap: 6px;                    /* between day boxes */
+  --cal-gap-phone: 3px;
+  --cal-radius: 10px;
+  --cal-radius-phone: 6px;
+  --cal-control: 44px;               /* arrows, Today, pop-up close */
+  --cal-day-bg: var(--color-card);
+  --cal-day-faded-bg: #242424;       /* days from the months either side */
+  --cal-today-outline: var(--color-text);
+  --cal-today-width: 2px;
+  --brand-gradient-down: linear-gradient(180deg, var(--brand-red), var(--brand-blue)); /* event's left edge */
+  --event-edge: 4px;
+  --event-bg: #383838;
+  --event-hover: #444444;
+  --event-bar-phone: 6px;
+  --date-block-size: 56px;
+  /* Gradient with a light shade on top, so the white date stays readable on the red end. */
+  --date-block-bg: linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.18)), var(--brand-gradient);
+  --dialog-width: 460px;
+  --dialog-backdrop: rgba(0, 0, 0, 0.6);
+  --dialog-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 }
 
 /* Phones: the gaps shrink first, then the buttons, never below 40px. */
@@ -119,6 +149,11 @@
   --choice-selected-bg: #27272A;
   --choice-selected-text: #FFFFFF;
   --separator: rgba(0, 0, 0, 0.1);
+  --cal-day-faded-bg: #F0F0F2;
+  --event-bg: #FFFFFF;
+  --event-hover: #F4F4F6;
+  --dialog-backdrop: rgba(24, 24, 27, 0.45);
+  --dialog-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
 }
 
 :root[data-contrast='on'] {
@@ -148,6 +183,11 @@
   --slider-fill: #FFFFFF;
   --slider-track: #808080;
   --brand-gradient: linear-gradient(90deg, #C8101A, #1238C8); /* darker ends: white text stays readable */
+  --cal-day-faded-bg: #000000;
+  --cal-today-width: 4px;            /* every box has an edge here, so today's is thicker */
+  --event-bg: #000000;
+  --event-hover: #262626;
+  --date-block-bg: var(--brand-gradient);
 }
 
 :root[data-contrast='on'][data-theme='light'] {
@@ -176,11 +216,15 @@
   --switch-off: #FFFFFF;
   --slider-fill: #000000;
   --slider-track: #767676;
+  --cal-day-faded-bg: #FFFFFF;
+  --event-bg: #FFFFFF;
+  --event-hover: #E6E6E6;
 }
 
 :root[data-transparency='reduce'] {
   --glass-bg: var(--color-card);
   --glass-blur: none;
+  --dialog-backdrop: rgba(0, 0, 0, 0.85);
 }
 
 /* Text size scales every rem-based size on the site. */

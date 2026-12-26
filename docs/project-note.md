@@ -64,6 +64,23 @@ Saved only in the visitor's browser (no account needed). Defined, checked and ap
 - **Heading font:** Gasoek One, free to use (Open Font License), served from our own site.
 - **Settings:** the home page follows light theme, high contrast (edges on buttons and sections), text size, easy-to-read font (which also replaces Gasoek One) and reduce motion. On phones with big text or roomy spacing, the hero buttons stack one per row.
 
+## Club Calendar
+
+The page at `/community/club-calendar` (menu: The Community). A month calendar with a "Coming up" list beside it (under it below 1000px). Clicking an event opens its details and an "Add to Google Calendar" button.
+
+**To add an event**, open `src/events.js`, copy the existing line, paste it underneath (with a comma between) and change it:
+
+```js
+{ name: 'Imp Coin Hunt', start: '2027-02-02T20:00:00Z', host: 'J00BA', place: 'Club Impz' },
+```
+
+- `start` is the date and time in GMT, written as year-month-day, `T`, hours:minutes:seconds, then `Z`. Keep the `Z`.
+- Order doesn't matter; the page sorts events by time. No database is involved.
+- Events sit on their GMT day for everyone. Only the pop-up's "Your local time" changes for each visitor.
+- "Coming up" drops an event 3 hours after it starts. Google Calendar links use a 1 hour length; the page shows no end time.
+- To link to a month, add `?month=2027-01` to the address.
+- Colours and sizes are in the "Club Calendar" block of `variables.css`; the date rules are in `src/lib/calendar.js`.
+
 ## Player accounts (Stage 1)
 
 Built with Supabase (project `pxynbwxueyjvrkirnbbl`). Details are in `.env.local`, which Git ignores.
