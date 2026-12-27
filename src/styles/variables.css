@@ -142,6 +142,18 @@
   --link-tile-gap: 32px;
   --link-tile-border: rgba(255, 255, 255, 0.14);
   --link-tile-border-hover: rgba(255, 255, 255, 0.32);
+
+  /* Meet the Team */
+  --team-width: 1120px;
+  --team-card-gap: 28px;
+  --team-side-width: 300px;          /* left part: picture, name and role */
+  --team-picture: 256px;             /* the imps are 64 blocks wide: 4 screen pixels a block, so they stay even */
+  --team-picture-phone: 128px;       /* 2 a block */
+  --team-text-width: 640px;          /* longest line of an introduction */
+  --team-glow: 22%;                  /* strength of the colour glow at the right of each card */
+  --team-accent-red: var(--imp-red);       /* each person's colour, to match their imp */
+  --team-accent-violet: var(--imp-violet);
+  --team-accent-gold: var(--prize-gold);
 }
 
 /* Phones: the gaps shrink first, then the buttons, never below 40px. */
@@ -226,6 +238,7 @@
   --event-hover: #262626;
   --date-block-bg: var(--brand-gradient);
   --color-row: #000000;
+  --team-glow: 0%;                   /* plain card behind the text */
 }
 
 :root[data-contrast='on'][data-theme='light'] {
@@ -264,6 +277,7 @@
 }
 
 :root[data-transparency='reduce'] {
+  --team-glow: 0%;
   --glass-bg: var(--color-card);
   --glass-blur: none;
   --dialog-backdrop: rgba(0, 0, 0, 0.85);
@@ -273,6 +287,12 @@
 :root[data-text-size='small'] { font-size: 87.5%; }
 :root[data-text-size='large'] { font-size: 112.5%; }
 :root[data-text-size='xlarge'] { font-size: 137.5%; }
+
+/* Meet the Team on narrow phones with big text or roomy spacing: a smaller picture (still 1 screen
+   pixel per imp block) leaves room for the name and role beside it. */
+@media (max-width: 420px) {
+  :root[data-text-size='large'], :root[data-text-size='xlarge'], :root[data-spacing='roomy'] { --team-picture-phone: 64px; }
+}
 
 /* Easy-to-read font: wide, clear fonts already on people's devices (no download). It replaces the
    chunky heading font too. */

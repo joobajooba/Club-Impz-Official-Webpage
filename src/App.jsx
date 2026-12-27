@@ -7,6 +7,7 @@ import ClubCalendar from './pages/ClubCalendar.jsx';
 import Faqs from './pages/Faqs.jsx';
 import OfficialLinks from './pages/OfficialLinks.jsx';
 import Members from './pages/Members.jsx';
+import MeetTheTeam from './pages/MeetTheTeam.jsx';
 import NotFound from './pages/NotFound.jsx';
 import SignUp from './pages/SignUp.jsx';
 import LogIn from './pages/LogIn.jsx';
@@ -21,6 +22,7 @@ const BUILT = {
   '/community/club-calendar': <ClubCalendar />,
   '/community/members': <Members />,
   '/info/faqs': <Faqs />,
+  '/info/meet-the-team': <MeetTheTeam />,
   '/info/official-links': <OfficialLinks />,
 };
 

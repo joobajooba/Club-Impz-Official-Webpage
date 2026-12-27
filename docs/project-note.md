@@ -99,6 +99,18 @@ The page at `/info/official-links` (menu: Information). Square logo buttons for 
 - **To add a link:** add its address to `siteLinks.js`, its logo to `src/assets/logos`, and a line to the list at the top of `src/pages/OfficialLinks.jsx`.
 - **Pop-ups:** the calendar and this page share one pop-up, `src/components/Dialog`.
 
+## Meet the Team
+
+One wide card per person at `/info/meet-the-team`: picture, name and role on the left; "Meet NAME" and a short introduction on the right, with a glow in that person's colour.
+
+**To add or change someone,** edit `src/team.js`:
+1. Put a 640 x 640 PNG of their imp in `src/assets/team/` and import it at the top.
+2. Add or change their line: `name`, `role`, `picture`, `intro`, `accent` and, if they have one, `x` (their X username without the @). With no `x`, no X button shows.
+3. `accent` names a `--team-accent-*` colour in `src/styles/variables.css`. For a new colour, add one there.
+
+> [!note]
+> The imps are 64 blocks wide, so pictures are shown at 256px (computers) and 128px (phones) to keep the pixel art even. Names show exactly as typed.
+
 ## Player accounts (Stage 1)
 
 Built with Supabase (project `pxynbwxueyjvrkirnbbl`). Details are in `.env.local`, which Git ignores.

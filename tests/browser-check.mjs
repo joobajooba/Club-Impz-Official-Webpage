@@ -1186,6 +1186,97 @@ try {
     assert.ok(await js('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), '320px scrolls sideways with big text');
     await js('ClubSettings.reset()'); await size(1440, 900);
   });
+  console.log('Meet the Team');
+  const TEAM_PAGE = '/info/meet-the-team';
+  const teamCards = () => js(`[...document.querySelectorAll('.team-card')].map(c=>{const img=c.querySelector('.team-card__picture');return {
+    name:c.querySelector('.team-card__name').textContent,role:c.querySelector('.team-card__role').textContent,heading:c.querySelector('h2').textContent,
+    label:c.querySelector('.team-card__label').textContent,intro:c.querySelector('.team-card__intro').textContent,alt:img.alt,src:img.src,
+    loaded:img.complete&&img.naturalWidth===640&&img.naturalHeight===640,x:!!c.querySelector('.team-card__x, a[href*="x.com"]')}})`);
+
+  await check('Meet the Team: title, intro, three people in order with their roles, introductions and headings', async () => {
+    await size(1440, 900); await go(TEAM_PAGE); await sleep(300);
+    assert.equal(await js('document.title'), 'Meet the Team | Club Impz');
+    assert.deepEqual(await js("[...document.querySelectorAll('h1')].map(h=>h.textContent)"), ['Meet the Team']);
+    assert.equal(await js("document.querySelector('.team-page__intro').textContent"), 'The people behind Club Impz.');
+    const r = await teamCards();
+    assert.deepEqual(r.map(c => [c.name, c.role, c.heading, c.alt]), [
+      ['J00BA', 'Project Founder', 'Meet J00BA', "J00BA's imp"],
+      ['jonnyD', 'Community Manager', 'Meet jonnyD', "jonnyD's imp"],
+      ['CHA', 'Modelling', 'Meet CHA', "CHA's imp"],
+    ]);
+    assert.deepEqual(r.map(c => c.intro), [
+      'J00BA founded Club Impz and leads the project, setting its direction and deciding what comes next.',
+      'jonnyD looks after the Club Impz community, welcoming new members and keeping everyone connected.',
+      'CHA handles the modelling for Club Impz, helping bring the imps to life.',
+    ]);
+    assert.ok(r.every(c => c.label === 'Team Club Impz'));
+    assert.equal(await js("getComputedStyle(document.querySelector('.team-card__name')).textTransform"), 'none', 'names must not be forced to capitals');
+    assert.deepEqual(await js('window.__csp'), []);
+  });
+
+  await check('Meet the Team: all three pictures load from our own site, 640 x 640, kept sharp', async () => {
+    const r = await teamCards();
+    for (const c of r) {
+      assert.ok(c.loaded, `${c.name} picture did not load at 640 x 640`);
+      assert.ok(c.src.startsWith(BASE + '/assets/') && c.src.endsWith('.png'), `${c.name} picture not from our site: ${c.src}`);
+    }
+    assert.ok(await js("[...document.querySelectorAll('.team-card__picture')].every(i=>getComputedStyle(i).imageRendering==='pixelated'&&getComputedStyle(i).filter==='none'&&i.getBoundingClientRect().width===256)"));
+  });
+
+  await check('Meet the Team: no X button when nobody has a username', async () => {
+    assert.ok((await teamCards()).every(c => !c.x), 'an X button appeared without a username');
+  });
+
+  await check('Meet the Team on a computer: one wide card per person, picture side 300px, about 28px apart', async () => {
+    const r = await js(`(()=>{const cards=[...document.querySelectorAll('.team-card')].map(c=>c.getBoundingClientRect());const side=document.querySelector('.team-card__person').getBoundingClientRect(),about=document.querySelector('.team-card__about').getBoundingClientRect();
+      return {lefts:cards.map(b=>Math.round(b.left)),widths:cards.map(b=>Math.round(b.width)),gaps:cards.slice(1).map((b,i)=>Math.round(b.top-cards[i].bottom)),side:Math.round(side.width),beside:about.left>=side.right-1&&Math.abs(about.top-side.top)<1,text:Math.round(document.querySelector('.team-card__intro').getBoundingClientRect().width)}})()`);
+    assert.ok(new Set(r.lefts).size === 1 && r.widths.every(w => w >= 1000), `not one wide column: ${r.lefts} ${r.widths}`);
+    assert.deepEqual(r.gaps, [28, 28]);
+    assert.equal(r.side, 300);
+    assert.ok(r.beside, 'the two parts are not side by side');
+    assert.ok(r.text <= 640, `introduction lines ${r.text}px wide`);
+  });
+
+  for (const [w, h] of [[320, 700], [390, 844], [759, 1024]]) {
+    await check(`Meet the Team at ${w}px: picture beside the name, introduction underneath, nothing overlaps or scrolls sideways`, async () => {
+      await size(w, h, true); await go(TEAM_PAGE); await sleep(300);
+      const r = await js(`(()=>{const c=document.querySelector('.team-card'),img=c.querySelector('.team-card__picture').getBoundingClientRect(),name=c.querySelector('.team-card__name').getBoundingClientRect(),intro=c.querySelector('.team-card__intro').getBoundingClientRect(),card=c.getBoundingClientRect();
+        return {img:Math.round(img.width),beside:name.left>=img.right&&name.top<img.bottom,under:intro.top>=img.bottom,inside:[img,name,intro].every(b=>b.left>=card.left&&b.right<=card.right+0.5),sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}})()`);
+      assert.equal(r.img, 128);
+      assert.ok(r.beside, 'name not beside the picture');
+      assert.ok(r.under, 'introduction not underneath');
+      assert.ok(r.inside, 'something sticks out of the card');
+      assert.ok(r.sw <= r.cw, `scrolls sideways (${r.sw})`);
+    });
+  }
+
+  await check('Meet the Team follows the settings: themes, see-through, big text, easy font, roomy spacing, no sideways scrolling', async () => { try {
+    const rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = c => { const [r, g, b] = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    await size(1440, 900); await go(TEAM_PAGE);
+    for (const [theme, contrast] of [['dark', 'off'], ['light', 'off'], ['dark', 'on'], ['light', 'on']]) {
+      await js(`ClubSettings.reset();ClubSettings.set('theme','${theme}');ClubSettings.set('contrast','${contrast}')`); await sleep(400);
+      const r = await js(`(()=>{const c=document.querySelector('.team-card'),s=getComputedStyle(c);return {bg:s.backgroundColor,text:getComputedStyle(c.querySelector('.team-card__intro')).color,muted:getComputedStyle(c.querySelector('.team-card__role')).color,glow:getComputedStyle(c.querySelector('.team-card__about')).backgroundImage,edge:s.boxShadow}})()`);
+      assert.ok(ratio(r.text, r.bg) >= 4.5 && ratio(r.muted, r.bg) >= 4.5, `${theme}/${contrast} text hard to read`);
+      if (contrast === 'on') {
+        assert.doesNotMatch(r.glow, /rgba?\((?!0, 0, 0, 0\))[^)]*\d\)/, 'glow still shows in high contrast');
+        assert.match(r.edge, /rgb\((255, 255, 255|0, 0, 0)\)/, 'no card edge in high contrast');
+      }
+    }
+    await js("ClubSettings.reset();ClubSettings.set('transparency','reduce')"); await sleep(300);
+    assert.match(await js("getComputedStyle(document.querySelector('.team-card__about')).backgroundImage"), /rgba\(\d+, \d+, \d+, 0\)/, 'glow still shows with see-through effects reduced');
+    await js("ClubSettings.reset();ClubSettings.set('easyFont','on')"); await sleep(200);
+    assert.match(await js("getComputedStyle(document.querySelector('.team-card__heading')).fontFamily"), /Verdana/);
+    for (const w of [320, 390, 1440]) {
+      await size(w, 800, w < 600); await go(TEAM_PAGE);
+      await js("ClubSettings.reset();ClubSettings.set('textSize','xlarge');ClubSettings.set('spacing','roomy');ClubSettings.set('motion','reduce')"); await sleep(300);
+      const r = await js(`(()=>{const out=[...document.querySelectorAll('.team-card *')].filter(e=>{const b=e.getBoundingClientRect(),c=e.closest('.team-card').getBoundingClientRect();return b.width&&(b.left<c.left-0.5||b.right>c.right+0.5)}).map(e=>e.className);return {out,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}})()`);
+      assert.deepEqual(r.out, [], `cut off at ${w}px with big text: ${r.out}`);
+      assert.ok(r.sw <= r.cw, `${w}px scrolls sideways with big text`);
+    }
+  } finally { await js('ClubSettings.reset()'); await size(1440, 900); } }); // reset even when a check fails, so later pages start clean
+
   console.log('Members page (made-up members, nothing sent to Supabase)');
   const MEMBERS = {
     count: 5, synced_at: '2026-12-26T06:00:00Z',
