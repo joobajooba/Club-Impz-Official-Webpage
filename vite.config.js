@@ -18,15 +18,16 @@ const BASE_HEADERS = {
 };
 
 // Strict policy for the finished build: only our own files, nothing inline, no eval.
+// blob: lets the 3D viewer unpack the pictures stored inside a model file. Only our own code can make one.
 export const BUILD_CSP =
-  `default-src 'none'; script-src 'self' ${TURNSTILE}; frame-src ${TURNSTILE}; style-src 'self'; img-src 'self'; font-src 'self'; ` +
-  `connect-src ${SUPABASE_URL}; ` +
+  `default-src 'none'; script-src 'self' ${TURNSTILE}; frame-src ${TURNSTILE}; style-src 'self'; img-src 'self' blob:; font-src 'self'; ` +
+  `connect-src 'self' blob: ${SUPABASE_URL}; ` +
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 // Development only: Vite injects inline scripts/styles for live reload and talks over a websocket.
 const DEV_CSP =
   `default-src 'none'; script-src 'self' 'unsafe-inline' ${TURNSTILE}; frame-src ${TURNSTILE}; style-src 'self' 'unsafe-inline'; ` +
-  `img-src 'self'; font-src 'self'; connect-src 'self' ws://${HOST}:* ${SUPABASE_URL}; ` +
+  `img-src 'self' blob:; font-src 'self'; connect-src 'self' blob: ws://${HOST}:* ${SUPABASE_URL}; ` +
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 export const PREVIEW_HEADERS = { ...BASE_HEADERS, 'Content-Security-Policy': BUILD_CSP };
