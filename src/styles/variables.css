@@ -36,5 +36,8 @@
   --color-muted: #A1A1AA;
   --color-error: #FF8A8A;
   --color-success: #8FE3A8;
+
+  --models-filters: clamp(250px, 22vw, 340px); /* 3D Models: width of the filter bar */
+
   --menu-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
