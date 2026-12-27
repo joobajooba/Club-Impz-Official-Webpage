@@ -172,6 +172,17 @@ Logged-in players link **one** wallet to their account by signing a free message
 > [!important] All checks happen on the server
 > The `wallet` function checks the login with Supabase itself, takes the player only from that login, writes the whole message, and uses each request up in one database step **before** checking the signature. Normal wallets are checked first, then smart wallets on Robinhood Chain only. The database allows one wallet per account and one account per wallet. Players can read their own address but never write it: the column permissions and a trigger both refuse. Requests, attempts and the security log are in tables the website cannot read.
 
+## 3D Models page
+
+`/tools/3d-models` shows an Imp in 3D, with filters on the left.
+
+- **Models:** two so far, the Green Imp and a pink Imp with a flaming cap. They come from the old site's Otherside Models page, made about six times smaller for the web without changing their shape.
+- **Traits:** all 82 traits, with how many of the 2,222 Impz have each one. Only the Green body can be ticked for now. To open more, edit `OPEN_TRAITS` in `src/lib/impTraits.js`.
+- **Number search (testing only):** 1 shows the Green Imp and 2 the pink one. These are not real Imp numbers. Switch it off before launch with `NUMBER_SEARCH_ON` in `src/lib/impTraits.js`.
+- **Add a model:** put the `.glb` file in `src/assets/models/` and add it to the list in `src/lib/impModels.js`.
+- **Viewer:** `src/components/ModelViewer/`, built with Three.js. It only downloads when someone opens this page.
+- **Security rule change:** the Content-Security-Policy now also allows the site to load its own files and `blob:` pictures, because the textures are packed inside the model files. Nothing from other websites was added.
+
 ## Colours
 
 | Name | Value | Used for |
@@ -215,7 +226,7 @@ Logged-in players link **one** wallet to their account by signing a free message
 - **No blockchain reads in the browser:** wagmi's chain connections refuse every request, so name lookups and balances never reach outside addresses. The server does all checking.
 - **Smooth corners:** the stepped pixel corners are gone. One variable, `--corner-radius`, rounds buttons, pictures and the members table. The imps themselves stay pixel art.
 - **Logo file:** trimmed and resized to 1112 × 320 (sharp on Retina). Photo metadata was removed.
-- **Packages:** React, React Router, Vite, the two Hugeicons packages, and for wallets only: RainbowKit, wagmi, viem, React Query and Privy's cross-app connector (exact versions). `overrides` in `package.json` lift six deep dependencies to fixed versions so `npm audit` shows 0 problems.
+- **Packages:** React, React Router, Vite, Supabase, the two Hugeicons packages, Three.js for the 3D models, and for wallets only: RainbowKit, wagmi, viem, React Query and Privy's cross-app connector (exact versions). `overrides` in `package.json` lift six deep dependencies to fixed versions so `npm audit` shows 0 problems.
 - **Local only:** both local servers answer only on 127.0.0.1.
 
 > [!warning] Readability on the current card

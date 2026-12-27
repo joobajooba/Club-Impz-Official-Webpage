@@ -8,6 +8,7 @@ import { LINKS } from '../src/siteLinks.js';
 import { EVENTS } from '../src/events.js';
 import * as cal from '../src/lib/calendar.js';
 import { FAQS } from '../src/faqs.js';
+import { NUMBER_SEARCH_ON, TRAITS } from '../src/lib/impTraits.js';
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 8091;
@@ -22,7 +23,7 @@ const check = async (name, fn) => {
 // --- servers -------------------------------------------------------------
 const preview = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore' });
 const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--remote-debugging-port=0',
-  `--user-data-dir=${process.env.TMPDIR || '/tmp'}/club-impz-check`, '--no-first-run', 'about:blank'],
+  `--user-data-dir=${process.env.TMPDIR || '/tmp'}/club-impz-check`, '--no-first-run', '--enable-unsafe-swiftshader', 'about:blank'],
 { stdio: ['ignore', 'ignore', 'pipe'] });
 const wsUrl = await new Promise((resolve, reject) => {
   let buf = '';
@@ -118,12 +119,12 @@ try {
     }
     assert.doesNotMatch(PREVIEW_HEADERS['Content-Security-Policy'], /unsafe-inline|unsafe-eval/);
   });
-  await check('wallet: headers allow only Glyph sign-in, the WalletConnect relay and data: images; Glyph windows can answer', async () => {
+  await check("headers allow only our own files, Supabase, Glyph sign-in, the WalletConnect relay, data: images (wallets) and blob: (3D models); Glyph windows can answer", async () => {
     const csp = Object.fromEntries(PREVIEW_HEADERS['Content-Security-Policy'].split(';').map(d => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
-    const supabase = csp['connect-src'][0];
+    const supabase = csp['connect-src'][2];
     assert.match(supabase, /^https:\/\/[a-z0-9]+\.supabase\.co$/);
-    assert.deepEqual(csp['connect-src'], [supabase, 'https://auth.privy.io', 'wss://relay.walletconnect.org']);
-    assert.deepEqual(csp['img-src'], ["'self'", 'data:']);
+    assert.deepEqual(csp['connect-src'], ["'self'", 'blob:', supabase, 'https://auth.privy.io', 'wss://relay.walletconnect.org']);
+    assert.deepEqual(csp['img-src'], ["'self'", 'data:', 'blob:']);
     assert.deepEqual(csp['style-src'], ["'self'"]);
     assert.deepEqual(csp['script-src'], ["'self'", 'https://challenges.cloudflare.com']);
     assert.doesNotMatch(PREVIEW_HEADERS['Content-Security-Policy'], /\*|pulse\.walletconnect|web3modal|unsafe/);
@@ -1361,6 +1362,86 @@ try {
     await js('ClubSettings.reset()'); await size(1440);
   });
   await send('Fetch.disable');
+
+  console.log('3D Models page');
+  const viewer = async () => { // waits until the 3D model is on screen
+    for (let i = 0; i < 100; i++) {
+      const state = await js("document.querySelector('.model-viewer')?.dataset.status");
+      if (state && state !== 'loading') { assert.equal(state, 'ready'); break; }
+      await sleep(100);
+    }
+    return js("document.querySelector('.model-viewer[data-status=ready] canvas').getAttribute('aria-label')");
+  };
+  const search = async text => {
+    await js("document.querySelector('#imp-number').focus();document.querySelector('#imp-number').select()");
+    if (text) await send('Input.insertText', { text }); else await key('Backspace', 'Backspace', 8);
+    await sleep(100);
+  };
+  const greenBox = "[...document.querySelectorAll('.models__trait')].find(l=>l.textContent.startsWith('Green')).querySelector('input')";
+  await check('all traits are listed and only the Green body can be ticked', async () => {
+    await size(1440); await go('/tools/3d-models');
+    assert.match(await viewer(), /Green Imp/);
+    assert.equal(await js("document.querySelectorAll('.models__trait').length"), Object.values(TRAITS).flat().length);
+    assert.deepEqual(await js("[...document.querySelectorAll('.models__trait input:enabled')].map(i=>i.nextSibling.textContent)"), ['Green']);
+    for (const [group, traits] of Object.entries(TRAITS)) assert.equal(traits.reduce((sum, t) => sum + t[1], 0), 2222, group);
+  });
+  if (NUMBER_SEARCH_ON) {
+    await check('number search: 2 shows the other Imp, 1 the green one, 3 nothing; letters are ignored', async () => {
+      await search('2'); assert.match(await viewer(), /flaming orange cap/);
+      await search('1'); assert.match(await viewer(), /Green Imp/);
+      await search('3'); assert.match(await js("document.querySelector('.models__empty').textContent"), /No 3D model/);
+      await search('abc'); assert.equal(await js("document.querySelector('#imp-number').value"), '');
+    });
+    await check('the Green filter works with the search, and Clear all resets both', async () => {
+      await search('2'); await js(`${greenBox}.click()`); await sleep(100);
+      assert.ok(await js("!!document.querySelector('.models__empty')"), 'pink Imp shown under Green');
+      await search(''); assert.match(await viewer(), /Green Imp/);
+      await js("document.querySelector('.models__clear').click()"); await sleep(100);
+      assert.equal(await js(`${greenBox}.checked`), false);
+      assert.equal(await js("!!document.querySelector('.models__clear')"), false);
+    });
+  } else {
+    await check('number search is switched off', async () => {
+      assert.equal(await js("document.querySelector('#imp-number').disabled"), true);
+    });
+  }
+  await check('3D models load with no security errors, and fit every width', async () => {
+    await viewer();
+    assert.deepEqual(await js('window.__csp'), []);
+    for (const width of [320, 390, 761, 1024, 2560]) {
+      await size(width, 900, width < 800); await sleep(100);
+      assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'), `${width}px scrolls sideways`);
+      const [box, canvas] = await js("['.models__stage','.models__stage canvas'].map(s=>document.querySelector(s).getBoundingClientRect().width)");
+      assert.ok(Math.abs(box - canvas) <= 3, `${width}px: canvas ${canvas} in box ${box}`);
+    }
+    await size(1440);
+  });
+
+  await check('3D Models follow the settings: themes, text size, roomy spacing and Reduce motion', async () => { try {
+    const rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = c => { const [r, g, b] = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    await size(1440); await go('/tools/3d-models'); await viewer();
+    for (const [theme, contrast] of [['dark', 'off'], ['light', 'off'], ['dark', 'on'], ['light', 'on']]) {
+      await js(`ClubSettings.reset();ClubSettings.set('theme','${theme}');ClubSettings.set('contrast','${contrast}')`); await sleep(300);
+      const r = await js("(()=>{const bg=getComputedStyle(document.body).backgroundColor,c=s=>getComputedStyle(document.querySelector(s)).color;return {bg,h1:c('.models h1'),count:c('.models__count'),trait:c('.models__trait:has(input:enabled)')}})()");
+      for (const k of ['h1', 'count', 'trait']) assert.ok(ratio(r[k], r.bg) >= 4.5, `${theme}/${contrast} ${k} hard to read`);
+    }
+    await js("ClubSettings.reset();ClubSettings.set('textSize','xlarge')"); await sleep(200);
+    assert.equal(await js("getComputedStyle(document.querySelector('.models h1')).fontSize"), `${1.625 * 16 * 1.375}px`, 'text size setting ignored');
+    await js("ClubSettings.set('spacing','roomy')");
+    for (const width of [320, 390, 1024]) {
+      await size(width, 900, width < 800); await sleep(150);
+      assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'), `${width}px scrolls sideways with big text`);
+    }
+    await size(1440); await js('ClubSettings.reset()'); await go('/tools/3d-models'); await viewer();
+    const spinText = () => js("document.querySelector('.model-viewer__spin').textContent");
+    assert.equal(await spinText(), 'Stop spin', 'should spin by default');
+    await js("ClubSettings.set('motion','reduce')"); await sleep(200);
+    assert.equal(await spinText(), 'Spin', 'Reduce motion did not stop the spin');
+    await go('/tools/3d-models'); await viewer();
+    assert.equal(await spinText(), 'Spin', 'spins on load with Reduce motion on');
+  } finally { await js('ClubSettings.reset()'); await size(1440); } });
 
   console.log('Touch, keyboard, reduced motion');
   await check('touch: tap opens, tap a link navigates, tap outside closes', async () => {

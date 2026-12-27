@@ -10,6 +10,11 @@ tags:
 
 Things to do before the site goes live. Tick them off as you go.
 
+## 3D Models page
+
+- [ ] Switch off the test number search: set `NUMBER_SEARCH_ON` to `false` in `src/lib/impTraits.js`.
+- [ ] Copy the Content-Security-Policy to the real host again from `vite.config.js`. It changed for the 3D models.
+
 ## Bot protection
 
 - [ ] Turnstile is set up for testing with `127.0.0.1` allowed. At launch, make a **separate widget for the real domain only** (no local addresses), and swap in its site key and secret key.

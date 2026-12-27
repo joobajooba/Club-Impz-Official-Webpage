@@ -52,6 +52,8 @@
   --color-place-3: #E0955A;
   --color-on-place: #1E1E1E;
 
+  --models-filters: clamp(250px, 22vw, 340px); /* 3D Models: width of the filter bar */
+
   --menu-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --switch-off: #52525B;
   --slider-fill: #FFFFFF;  /* volume slider: filled part and handle */

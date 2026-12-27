@@ -8,6 +8,7 @@ import Faqs from './pages/Faqs.jsx';
 import OfficialLinks from './pages/OfficialLinks.jsx';
 import Members from './pages/Members.jsx';
 import MeetTheTeam from './pages/MeetTheTeam.jsx';
+import Models from './pages/Models.jsx';
 import NotFound from './pages/NotFound.jsx';
 import SignUp from './pages/SignUp.jsx';
 import LogIn from './pages/LogIn.jsx';
@@ -24,6 +25,7 @@ const BUILT = {
   '/info/faqs': <Faqs />,
   '/info/meet-the-team': <MeetTheTeam />,
   '/info/official-links': <OfficialLinks />,
+  '/tools/3d-models': <Models />,
 };
 
 export default function App() {

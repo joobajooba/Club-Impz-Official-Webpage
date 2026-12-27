@@ -1,0 +1,111 @@
+/* Text sizes are in rem so the Text size setting reaches them. */
+/* 3D Models: filters on the left, the model in a box on the right. Together they fill the screen below the navbar. */
+.models {
+  display: grid;
+  grid-template-columns: var(--models-filters) minmax(0, 1fr);
+  gap: 20px;
+  height: calc(100dvh - var(--navbar-full));
+  min-height: 480px;
+  padding: 20px var(--edge-gap) 24px;
+}
+
+.models__filters { display: flex; flex-direction: column; min-height: 0; }
+.models h1 { margin: 0 0 16px; font-size: 1.625rem; letter-spacing: -0.01em; }
+.models h2 { margin: 0; font-size: 1rem; }
+
+.models__label { margin-bottom: 6px; font-weight: 600; font-size: 0.875rem; }
+
+.models__search { position: relative; color: var(--color-muted); }
+.models__search svg { position: absolute; left: 12px; top: 50%; translate: 0 -50%; pointer-events: none; }
+.models__search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px 10px 38px;
+  border: 1px solid var(--color-placeholder);
+  border-radius: 8px;
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: max(16px, 1rem); /* 16px or more stops phones zooming in */
+}
+.models__search input::placeholder { color: var(--color-muted); opacity: 1; }
+.models__search input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.models__traits-head { display: flex; align-items: center; gap: 4px; min-height: 40px; margin-top: 16px; }
+.models__traits-head h2 { margin-right: auto; }
+.models__clear, .models__toggle {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.models__toggle { display: none; }
+
+.models__traits { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-placeholder) transparent; }
+
+.models__group { border-top: 1px solid var(--color-placeholder); }
+.models__group summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 8px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  list-style: none;
+  cursor: pointer;
+}
+.models__group summary::-webkit-details-marker { display: none; }
+.models__group summary:hover { background: var(--color-hover); }
+.models__group summary svg { transition: rotate 0.2s; }
+.models__group[open] summary svg { rotate: 180deg; }
+.models__group-size { margin-left: auto; font-weight: 400; font-size: 0.8125rem; color: var(--color-muted); }
+.models__group ul { margin: 0; padding: 0 0 8px; list-style: none; }
+
+.models__trait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.models__trait:hover { background: var(--color-hover); }
+.models__trait input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--brand-red); cursor: inherit; }
+.models__trait[data-off] { opacity: 0.4; background: none; cursor: not-allowed; }
+.models__count { margin-left: auto; font-size: 0.8125rem; color: var(--color-muted); }
+
+.models :is(input, summary, button):focus-visible { outline: 2px solid var(--focus-color); outline-offset: -2px; }
+
+.models__stage {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--color-placeholder);
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 45%, var(--color-card-hover), var(--color-bg) 75%);
+}
+.models__empty { display: grid; place-items: center; height: 100%; margin: 0; padding: 24px; text-align: center; color: var(--color-muted); }
+
+/* Phones and small tablets: filters on top with the traits folded away, the model below. */
+@media (max-width: 760px) {
+  .models { display: block; height: auto; min-height: 0; padding: 16px max(var(--edge-gap), 16px) 24px; }
+  .models h1 { margin-bottom: 12px; }
+  .models__traits-head { margin: 8px 0; }
+  .models__toggle { display: block; }
+  .models__traits { display: none; margin-bottom: 16px; }
+  .models__traits[data-open] { display: block; }
+  .models__trait { min-height: 44px; }
+  .models__stage { height: min(110vw, 62dvh); min-height: 320px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .models__group summary svg { transition: none; }
+}
