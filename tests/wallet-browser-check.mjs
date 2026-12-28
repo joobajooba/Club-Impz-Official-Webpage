@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { loadEnv } from 'vite';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { buildMessage, cleanAddress, isSignature, isUuid, signatureMatches } from '../supabase/functions/wallet/rules.js';
+import { cleanImp } from '../supabase/functions/wallet/pictures.js';
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 8092;
@@ -31,7 +32,7 @@ const quit = code => { chrome.kill(); preview.kill(); process.exit(code); };
 const wsUrl = await new Promise((resolve, reject) => {
   let buf = '';
   chrome.stderr.on('data', d => { buf += d; const m = buf.match(/ws:\/\/\S+/); if (m) resolve(m[0]); });
-  setTimeout(() => reject(new Error('Chrome did not start')), 15000);
+  setTimeout(() => reject(new Error('Chrome did not start')), 2500);
 });
 let up = false;
 for (let i = 0; i < 50 && !up; i++) { try { await fetch(BASE); up = true; } catch { await sleep(200); } }
@@ -48,7 +49,7 @@ ws.addEventListener('message', ({ data }) => {
 let session;
 const send = (method, params = {}) => new Promise((resolve, reject) => {
   const callId = ++id;
-  const timer = setTimeout(() => { pending.delete(callId); reject(new Error(`${method} timed out`)); }, 15000);
+  const timer = setTimeout(() => { pending.delete(callId); reject(new Error(`${method} timed out`)); }, 2500);
   pending.set(callId, { resolve: v => { clearTimeout(timer); resolve(v); }, reject: e => { clearTimeout(timer); reject(e); } });
   ws.send(JSON.stringify({ id: callId, method, params, sessionId: session }));
 });
@@ -83,8 +84,8 @@ const clickText = text => js(`(()=>{const b=[...document.querySelectorAll('butto
 const wallets = { a: privateKeyToAccount(generatePrivateKey()), b: privateKeyToAccount(generatePrivateKey()) };
 const player = { id: crypto.randomUUID(), sessionId: crypto.randomUUID() };
 const profile = { username: 'Wallet_Tester', age_group: '18_plus', country: null, news_opt_in: false, terms_version: 'x',
-  terms_accepted_at: '2026-12-01T00:00:00Z', wallet_address: null, wallet_verified_at: null };
-const server = { requests: new Map(), calls: [], down: false };
+  terms_accepted_at: '2026-12-01T00:00:00Z', wallet_address: null, wallet_verified_at: null, avatar_imp: null };
+const server = { requests: new Map(), calls: [], down: false, held: [] }; // held: the Impz the made-up wallet holds
 const b64 = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
 const fakeToken = `${b64({ alg: 'none' })}.${b64({ sub: player.id, session_id: player.sessionId, exp: 4102444800 })}.test`;
 
@@ -111,8 +112,21 @@ async function walletFunction(body, origin) {
     return [200, { linked: true }];
   }
   if (body.action === 'disconnect') {
-    Object.assign(profile, { wallet_address: null, wallet_verified_at: null });
+    Object.assign(profile, { wallet_address: null, wallet_verified_at: null, avatar_imp: null });
     return [200, { linked: false }];
+  }
+  // Profile pictures: same rules as the real function, with the blockchain replaced by server.held.
+  if (body.action === 'imps') {
+    if (!profile.wallet_address) return [409, { error: 'Connect a wallet first. Use Connect Wallet in the account menu.' }];
+    if (profile.avatar_imp && !server.held.includes(profile.avatar_imp)) profile.avatar_imp = null;
+    return [200, { imps: server.held, picture: profile.avatar_imp }];
+  }
+  if (body.action === 'picture') {
+    const imp = body.imp === null ? null : cleanImp(body.imp);
+    if (imp === undefined) return [400, { error: 'bad' }];
+    if (imp !== null && !server.held.includes(imp)) return [403, { error: 'That Impling is not in your connected wallet.' }];
+    profile.avatar_imp = imp;
+    return [200, { picture: imp }];
   }
   return [400, { error: 'bad' }];
 }
@@ -206,7 +220,7 @@ const ourDialog = () => js("document.querySelector('dialog.wallet-dialog')?.open
 const openConnect = async () => {
   await click('.card-nav__avatar'); await sleep(150);
   await clickText('Connect Wallet');
-  await waitFor("!!document.querySelector('[data-rk] [role=dialog]')", "RainbowKit's pop-up", 15000);
+  await waitFor("!!document.querySelector('[data-rk] [role=dialog]')", "RainbowKit's pop-up", 2500);
   await sleep(400);
 };
 const shot = async name => { // SHOTS=folder node tests/wallet-browser-check.mjs  saves pictures to look at
@@ -217,7 +231,7 @@ const shot = async name => { // SHOTS=folder node tests/wallet-browser-check.mjs
 const walletButtons = () => js("[...document.querySelectorAll('[data-rk] [role=dialog] button')].map(b=>b.textContent.trim()).filter(Boolean)");
 const pick = name => js(`(()=>{const b=[...document.querySelectorAll('[data-rk] [role=dialog] button')].find(b=>b.textContent.trim().startsWith(${JSON.stringify(name)}));if(!b)throw new Error('no wallet '+${JSON.stringify(name)});b.click()})()`);
 const reset = async () => {
-  Object.assign(profile, { wallet_address: null, wallet_verified_at: null });
+  Object.assign(profile, { wallet_address: null, wallet_verified_at: null, avatar_imp: null });
   server.calls.length = 0;
   await go('/'); await js("window.__testWallet.reject=null");
 };
@@ -354,13 +368,81 @@ await check('My Profile: short address, date verified, Disconnect asks "Are you 
   assert.ok(profile.wallet_address, 'Cancel disconnected it');
 });
 
+const pickerText = () => js("document.querySelector('dialog[open]').textContent");
+const navPicture = () => js("document.querySelector('.card-nav__avatar img')?.getAttribute('src') ?? null");
+
+await check('profile picture: a wallet with no Impz is told so; nothing is set', async () => {
+  server.held = [];
+  await clickText('Choose an Imp');
+  await waitFor("!document.querySelector('dialog[open]')?.textContent.includes('Checking')", 'the wallet check');
+  assert.match(await pickerText(), /no Impz in your connected wallet yet\. Only Impz can be used/);
+  assert.equal(profile.avatar_imp, null);
+  await js("[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Close').click()"); await sleep(200);
+});
+
+await check('profile picture: only the Impz in the wallet are offered; choosing one shows it on My Profile and in the navbar', async () => {
+  server.held = [7, 250]; server.calls.length = 0;
+  await clickText('Choose an Imp');
+  await waitFor("document.querySelectorAll('.profile__imp').length === 2", 'the Impz in the wallet');
+  await shot('picker');
+  const offered = await js("[...document.querySelectorAll('.profile__imp')].map(b=>{const i=b.querySelector('img');return [b.textContent,new URL(i.src).pathname]})");
+  assert.deepEqual(offered, [['#7', '/imps/7.png'], ['#250', '/imps/250.png']]);
+  await waitFor("[...document.querySelectorAll('.profile__imp img')].every(i=>i.complete&&i.naturalWidth===64)", 'the pictures (64 x 64, from this site)');
+  await js("[...document.querySelectorAll('.profile__imp')].find(b=>b.textContent==='#250').click()");
+  await waitFor("!!document.querySelector('.form__message--success')", 'the picture to save');
+  assert.equal(profile.avatar_imp, 250);
+  assert.deepEqual(server.calls, ['imps', 'picture']);
+  assert.equal(await js("document.querySelector('.form__message--success').textContent"), 'Profile picture set to Imp #250.');
+  assert.equal(await js("document.querySelector('.profile__picture').getAttribute('alt')"), 'Imp #250');
+  assert.equal(await navPicture(), '/imps/250.png');
+  assert.equal(await js("getComputedStyle(document.querySelector('.card-nav__avatar img')).imageRendering"), 'pixelated');
+  assert.equal(await js("document.querySelector('.card-nav__avatar').getAttribute('aria-label')"), 'Account menu');
+});
+
+await check('profile picture: the chosen Imp is marked, and an Imp that left the wallet is taken down', async () => {
+  await clickText('Change picture');
+  await waitFor("document.querySelectorAll('.profile__imp').length === 2", 'the picker');
+  assert.deepEqual(await js("[...document.querySelectorAll('.profile__imp')].map(b=>b.getAttribute('aria-pressed'))"), ['false', 'true']);
+  await js("[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Close').click()"); await sleep(200);
+  server.held = [7]; // #250 was sold
+  await clickText('Change picture');
+  await waitFor("document.querySelectorAll('.profile__imp').length === 1", 'the picker');
+  await sleep(300);
+  assert.equal(profile.avatar_imp, null);
+  assert.equal(await navPicture(), null, 'the sold Imp is still in the navbar');
+  await js("[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Close').click()"); await sleep(200);
+});
+
+await check('profile picture: Remove takes it down; a made-up request for an Imp not in the wallet is refused by the server', async () => {
+  await clickText('Choose an Imp');
+  await waitFor("document.querySelectorAll('.profile__imp').length === 1", 'the picker');
+  await js("document.querySelector('.profile__imp').click()");
+  await waitFor("!!document.querySelector('.form__message--success')", 'the picture to save');
+  assert.equal(profile.avatar_imp, 7);
+  await clickText('Remove');
+  await waitFor("document.querySelector('.form__message--success')?.textContent === 'Profile picture removed.'", 'Remove');
+  assert.equal(profile.avatar_imp, null);
+  assert.deepEqual(await walletFunction({ action: 'picture', imp: 250 }), [403, { error: 'That Impling is not in your connected wallet.' }]);
+  for (const imp of [0, 2223, 1.5, '7', -1, true]) assert.equal((await walletFunction({ action: 'picture', imp }))[0], 400, `accepted ${JSON.stringify(imp)}`);
+  assert.equal(profile.avatar_imp, null);
+  await clickText('Choose an Imp');
+  await waitFor("!!document.querySelector('.profile__imp')", 'the picker');
+  await js("document.querySelector('.profile__imp').click()");
+  await waitFor("!!document.querySelector('.profile__picture[alt]')", 'the picture, for the next check');
+});
+
 await check('Disconnect wallet goes through the server and clears it', async () => {
   await clickText('Disconnect wallet'); await sleep(200);
+  assert.match(await js("document.querySelector('dialog[open]').textContent"), /and your profile picture taken down/);
   await js("[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Disconnect wallet').click()");
   await waitFor("!!document.querySelector('.form__message--success')", 'Wallet disconnected');
   assert.equal(profile.wallet_address, null);
   assert.ok(server.calls.includes('disconnect'));
   assert.match(await js("document.querySelector('.form__readonly:not(.profile__wallet)') && document.body.textContent"), /No wallet linked/);
+  assert.equal(profile.avatar_imp, null, 'the picture stayed after disconnecting');
+  assert.equal(await navPicture(), null);
+  assert.match(await js('document.body.textContent'), /Connect a wallet to use one of your Impz\. Only Impz can be used\./);
+  assert.equal(await js("[...document.querySelectorAll('button')].some(b=>/Choose an Imp|Change picture/.test(b.textContent))"), false);
 });
 
 await check('Rabby: rejecting the signature links nothing and says so; Try again then works', async () => {
@@ -375,7 +457,7 @@ await check('Rabby: rejecting the signature links nothing and says so; Try again
   assert.equal(profile.wallet_address, null);
   await js("window.__testWallet.reject=null");
   await clickText('Try again');
-  await waitFor("!!document.querySelector('[data-rk] [role=dialog]')", 'the pop-up again', 15000); await sleep(400);
+  await waitFor("!!document.querySelector('[data-rk] [role=dialog]')", 'the pop-up again', 2500); await sleep(400);
   await pick('Rabby');
   await waitFor("document.querySelector('dialog.wallet-dialog')?.open", 'the confirm step');
   await clickText('Sign free message');
@@ -402,7 +484,7 @@ await check('switching wallet while the signature is being made: nothing is sent
   await openConnect(); await pick('MetaMask');
   await waitFor("document.querySelector('dialog.wallet-dialog')?.open", 'the confirm step');
   await js(`window.__testWallet.switchWhileSigning=${JSON.stringify(wallets.b.address)}`);
-  await clickText('Sign free message'); await sleep(1500);
+  await clickText('Sign free message'); await sleep(250);
   assert.match(await ourDialog() ?? '', /You switched or disconnected your wallet part way through/);
   assert.deepEqual(server.calls, ['start']);
   assert.equal(profile.wallet_address, null);
@@ -438,7 +520,7 @@ await check('keyboard only: Tab to the menu, Enter on Connect Wallet, choose a w
   for (let i = 0; i < 6 && (await js("document.activeElement?.textContent")) !== 'Connect Wallet'; i++) await key('Tab', 'Tab', 9);
   assert.equal(await js('document.activeElement.textContent'), 'Connect Wallet');
   await key('Enter', 'Enter', 13);
-  await waitFor("!!document.querySelector('[data-rk] [role=dialog]')", "RainbowKit's pop-up", 15000); await sleep(500);
+  await waitFor("!!document.querySelector('[data-rk] [role=dialog]')", "RainbowKit's pop-up", 2500); await sleep(500);
   for (let i = 0; i < 12 && !/^MetaMask/.test(await js("document.activeElement?.textContent?.trim() ?? ''")); i++) await key('Tab', 'Tab', 9);
   assert.match(await js("document.activeElement.textContent.trim()"), /^MetaMask/);
   const ring = await js("(()=>{const s=getComputedStyle(document.activeElement);return s.outlineStyle+' '+s.outlineWidth+' '+s.outlineColor+' | '+s.boxShadow+' | '+s.backgroundColor})()");

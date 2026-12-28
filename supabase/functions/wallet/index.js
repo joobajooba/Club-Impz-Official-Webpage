@@ -1,7 +1,9 @@
 // Link a wallet to a player's account after they prove they own it with a free signature.
-// Actions: start (write the message), finish (check the signature and link), disconnect.
+// Actions: start (write the message), finish (check the signature and link), disconnect,
+// imps (the Impz the linked wallet holds) and picture (use one of them as the profile picture).
 // Everything is checked here: the browser is never trusted.
 import { withSupabase } from '@supabase/server';
+import { cleanImp, holdsImp, impsHeldBy } from './pictures.js';
 import { buildMessage, ChainUnavailable, cleanAddress, isSignature, isUuid, REQUEST_MS, CHAIN_ID, signatureMatches } from './rules.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -20,6 +22,9 @@ const MSG = {
   noMatch: 'That signature does not match this wallet. Please start again.',
   taken: 'This wallet is already linked to another account.',
   chain: 'We could not reach the blockchain to check your signature. Please try again in a minute.',
+  chainImps: 'We could not reach the blockchain to check your Impz. Please try again in a minute.',
+  noWallet: 'Connect a wallet first. Use Connect Wallet in the account menu.',
+  notYours: 'That Impling is not in your connected wallet.',
 };
 const reply = (status, body) => Response.json(typeof body === 'string' ? { error: body } : body, { status });
 
@@ -164,6 +169,32 @@ const handler = withSupabase({ auth: 'publishable', cors: 'disabled' }, async (r
     must(await admin.rpc('unlink_wallet', { p_user: user.id }));
     await admin.from('wallet_requests').delete().eq('user_id', user.id);
     return reply(200, { linked: false });
+  }
+
+  if (body.action === 'imps' || body.action === 'picture') {
+    const imp = body.action === 'picture' && body.imp !== null ? cleanImp(body.imp) : null;
+    if (body.action === 'picture' && body.imp !== null && !imp) return reply(400, MSG.bad);
+    const profile = must(await admin.from('profiles').select('wallet_address, avatar_imp').eq('id', user.id).single());
+    const wallet = profile.wallet_address;
+    if (!wallet && !(body.action === 'picture' && imp === null)) return reply(409, MSG.noWallet);
+    const rpcUrl = Deno.env.get('ROBINHOOD_RPC_URL') || undefined;
+    // set_avatar only writes while the profile still has this wallet, so a disconnect in between wins.
+    const setPicture = async value => must(await admin.rpc('set_avatar', { p_user: user.id, p_wallet: wallet, p_imp: value }));
+
+    try {
+      if (body.action === 'imps') {
+        const imps = await impsHeldBy(wallet, rpcUrl);
+        let picture = profile.avatar_imp;
+        if (picture && !imps.includes(picture)) { await setPicture(null); picture = null; } // sold or moved: take it down
+        return reply(200, { imps, picture });
+      }
+      if (imp !== null && !(await holdsImp(wallet, imp, rpcUrl))) return reply(403, MSG.notYours);
+    } catch (err) {
+      if (err instanceof ChainUnavailable) return reply(503, MSG.chainImps);
+      throw err;
+    }
+    if (wallet) await setPicture(imp);
+    return reply(200, { picture: imp });
   }
 
   return reply(400, MSG.bad);

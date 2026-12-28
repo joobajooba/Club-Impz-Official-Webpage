@@ -111,6 +111,16 @@ One wide card per person at `/info/meet-the-team`: picture, name and role on the
 > [!note]
 > The imps are 64 blocks wide, so pictures are shown at 256px (computers) and 128px (phones) to keep the pixel art even. Names show exactly as typed.
 
+## Profile pictures
+
+Players with a linked wallet can use one of their own Impz as their profile picture. It shows on My Profile, in the navbar's profile button and, for 18 and over, on the Members page (the Impling's number leads to the full wallet address on the blockchain, so 13 to 17s show their first letter instead).
+
+- **Only Impz, only theirs:** the `wallet` server function asks the Implingz contract who owns each Impling (the same blockchain read as the Members page). `imps` lists what the linked wallet holds; `picture` checks `ownerOf` for that one Impling before saving. No other contract is ever asked, so no other collection can be used.
+- **Stored:** `profiles.avatar_imp` (1 to 2,222). Only the server can set it: column permissions and a trigger refuse the website, and it can only be set while a wallet is linked (`set_avatar` also checks it is still the same wallet).
+- **Taken down:** when the player disconnects their wallet, when they open the picker, and whenever the Members page refreshes its blockchain copy (at most every 5 minutes, `clear_sold_pictures`) if the Impling has left their wallet.
+- **Pictures:** all 2,222 are saved on this site in `static/imps/<number>.png` at 64 x 64 (one pixel per block of the 640 x 640 art, so nothing changes), shown with sharp pixels. `npm run imp-pictures` downloads them again from IPFS if the art ever changes.
+- **Files:** `src/pages/Profile.jsx` (picker), `supabase/functions/wallet/pictures.js`, `supabase/migrations/20261227120000_profile_picture.sql`, `20261227130000_members_pictures.sql` (Members page).
+
 ## Player accounts (Stage 1)
 
 Built with Supabase (project `pxynbwxueyjvrkirnbbl`). Details are in `.env.local`, which Git ignores.
@@ -145,7 +155,7 @@ See [[launch-checklist]] for what is still needed before going live (CAPTCHA, em
 - **Impz counts:** the `members` server function asks the blockchain who owns all 2,222 Implingz and adds them up per linked wallet. It keeps a copy in the database and refreshes it at most every 5 minutes, when someone opens the page.
 - **Tiers:** from each Impling's "Tier" trait, saved in `supabase/functions/members/tiers.js`. If traits ever change, run `npm run impz-tiers` and redeploy `members`.
 - **Wallets:** counts come from the wallet on each player's profile (see [[#Wallet linking]]). Until a player links one, their counts show "–".
-- **Profile pictures:** not stored yet, so the first letter of the username stands in.
+- **Profile pictures:** each member's chosen Impling (see [[#Profile pictures]]), 18 and over only; otherwise the first letter of the username.
 - **Settings:** light and high contrast have their own row and tier colours (all 4.5:1 or more). Text sizes are in rem, and the table turns into cards by its own width, so Extra large text never scrolls sideways.
 
 ## Wallet linking

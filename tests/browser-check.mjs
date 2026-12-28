@@ -1282,7 +1282,7 @@ try {
   const MEMBERS = {
     count: 5, synced_at: '2026-12-26T06:00:00Z',
     members: [
-      { username: 'TopImp', address: '0x71c7…8976f', country: 'GB', joined: '2025-01-05', total: 1204, t1: 900, t2: 250, t3: 54, place: 1 },
+      { username: 'TopImp', picture: 7, address: '0x71c7…8976f', country: 'GB', joined: '2025-01-05', total: 1204, t1: 900, t2: 250, t3: 54, place: 1 },
       { username: 'A_very_long_name_20c', country: 'GS', joined: '2026-06-01', total: 12, t1: 12, t2: 0, t3: 0, place: 2 },
       { username: 'emptywallet', country: null, joined: '2026-12-20', total: 0, t1: 0, t2: 0, t3: 0, place: 3 },
       { username: 'nowallet', country: 'PH', joined: '2026-12-23', total: null, t1: null, t2: null, t3: null, place: 4 },
@@ -1311,6 +1311,11 @@ try {
     assert.equal(top[1], 'TopImp'); assert.equal(top[2], '0x71c7…8976f'); assert.equal(top[3], 'United Kingdom'); assert.match(top[4], /year/);
     assert.deepEqual(top.slice(5), ['1,204', '900', '250', '54']);
     assert.equal((await cells(1))[2], '–No wallet shown', 'no address must show a dash (and say why to screen readers)');
+  });
+  await check("a member's chosen Imp shows as their profile picture, sharp and from this site; the rest show their first letter", async () => {
+    await sleep(300);
+    const pics = await js("[...document.querySelectorAll('.members__pic')].map(c=>{const i=c.querySelector('img');return i?[new URL(i.src).pathname,i.complete&&i.naturalWidth===64,getComputedStyle(i).imageRendering,i.alt]:c.querySelector('.members__avatar').textContent})");
+    assert.deepEqual(pics, [['/imps/7.png', true, 'pixelated', ''], 'A', 'E', 'N']);
   });
   await check('medals only for members who hold Impz; no wallet is not shown as 0', async () => {
     assert.deepEqual(await js("[...document.querySelectorAll('.members__row')].map(r=>r.dataset.place??null)"), ['1', '2', null, null]);

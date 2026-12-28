@@ -4,7 +4,7 @@ import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../lib/AuthContext.jsx';
 import { supabase } from '../../lib/supabase.js';
-import { shortAddress } from '../../lib/wallet.js';
+import { impPicture, shortAddress } from '../../lib/wallet.js';
 import './ProfileMenu.css';
 
 // The wallet code is large: it only downloads when a player opens Connect Wallet.
@@ -27,7 +27,9 @@ export default function ProfileMenu({ className, onOpen }) {
 
   return (
     <>
-      <button type="button" className={className} popoverTarget={menuId} aria-label="Account menu" />
+      <button type="button" className={className} popoverTarget={menuId} aria-label="Account menu">
+        {session && profile?.avatar_imp && <img className="profile-menu__picture" src={impPicture(profile.avatar_imp)} alt="" />}
+      </button>
       <div
         ref={popoverRef}
         id={menuId}

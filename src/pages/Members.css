@@ -57,6 +57,7 @@
 .members__row[data-place='1'] { --place: var(--color-place-1); }
 .members__row[data-place='2'] { --place: var(--color-place-2); }
 .members__row[data-place='3'] { --place: var(--color-place-3); }
+.members__avatar--imp { image-rendering: pixelated; }
 .members__row[data-place] .members__avatar { outline: 3px solid var(--place); }
 .members__place {
   position: absolute;

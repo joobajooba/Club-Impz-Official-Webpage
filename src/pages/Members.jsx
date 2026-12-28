@@ -3,6 +3,7 @@ import usePageTitle from './usePageTitle.js';
 import { supabase } from '../lib/supabase.js';
 import { COUNTRIES } from '../lib/countries.js';
 import { accountAge } from '../lib/accountAge.js';
+import { impPicture } from '../lib/wallet.js';
 import './Members.css';
 
 const COUNTRY_NAMES = Object.fromEntries(COUNTRIES.map(c => [c.code, c.name]));
@@ -16,8 +17,10 @@ function Member({ member }) {
   return (
     <tr role="row" className="members__row" data-place={place}>
       <td role="cell" className="members__pic">
-        {/* No picture uploads yet: the first letter of the username stands in. */}
-        <span className="members__avatar" aria-hidden="true">{member.username[0].toUpperCase()}</span>
+        {/* Their chosen Impling (18 and over only, decided in the database); otherwise the first letter of the username. */}
+        {member.picture
+          ? <img className="members__avatar members__avatar--imp" src={impPicture(member.picture)} alt="" loading="lazy" />
+          : <span className="members__avatar" aria-hidden="true">{member.username[0].toUpperCase()}</span>}
         {place && <span className="members__place"><span className="visually-hidden">Place </span>{place}</span>}
       </td>
       <th role="rowheader" scope="row" className="members__name">{member.username}</th>

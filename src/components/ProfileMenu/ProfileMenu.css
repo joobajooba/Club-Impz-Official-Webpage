@@ -52,3 +52,6 @@
 }
 
 .profile-menu__wallet { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* The player's profile picture inside the navbar button: their Impling, kept sharp. */
+.profile-menu__picture { width: 100%; height: 100%; border-radius: inherit; image-rendering: pixelated; }

@@ -79,6 +79,7 @@ const rest = (path, { token, method = 'GET', body } = {}) =>
     body: body && JSON.stringify(body),
   }).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
 const walletOf = id => sql(`select wallet_address from public.profiles where id = '${id}'`, true)[0]?.wallet_address ?? null;
+const avatarOf = id => sql(`select avatar_imp from public.profiles where id = '${id}'`, true)[0]?.avatar_imp ?? null;
 const refused = (r, what) => assert.ok(r.status >= 400 && !r.body?.linked && !r.body?.request_id, `${what}: ${r.status} ${JSON.stringify(r.body)}`);
 const linked = r => r.status === 200 && r.body?.linked === true;
 const forgetAttempts = ids => sql(`delete from public.wallet_attempts where user_id in (${ids.map(i => `'${i}'`).join(',')})`);
@@ -264,10 +265,48 @@ try {
     }
   });
   await check('the server-only database functions cannot be called directly', async () => {
-    for (const [fn, args] of [['link_wallet', { p_user: E.id, p_address: w[0].address.toLowerCase() }], ['unlink_wallet', { p_user: D.id }], ['clean_wallet_tables', {}], ['list_members', { p_limit: 1, p_offset: 0 }]]) {
+    for (const [fn, args] of [['link_wallet', { p_user: E.id, p_address: w[0].address.toLowerCase() }], ['unlink_wallet', { p_user: D.id }], ['clean_wallet_tables', {}], ['list_members', { p_limit: 1, p_offset: 0 }], ['clear_sold_pictures', { p_owners: [] }]]) {
       for (const token of [E.token, undefined]) assert.ok((await rest(`rpc/${fn}`, { token, method: 'POST', body: args })).status >= 400, `${fn}`);
     }
     assert.equal(walletOf(E.id), null); assert.equal(walletOf(D.id), w[3].address.toLowerCase());
+  });
+  await forgetAttempts(ids);
+
+  console.log('Profile pictures (D has a made-up wallet that holds no Impz; E has no wallet)');
+  await check('a player with no wallet is told to connect one, and nothing is saved', async () => {
+    for (const body of [{ action: 'imps' }, { action: 'picture', imp: 5 }]) assert.equal((await call(E.token, body)).status, 409, body.action);
+    assert.equal(avatarOf(E.id), null);
+  });
+  await check('picture numbers that are not 1 to 2,222 are refused', async () => {
+    for (const imp of [0, 2223, -1, 1.5, '7', true, {}, [5], '1; drop table profiles', 1e9, undefined]) {
+      const r = await call(D.token, { action: 'picture', imp });
+      assert.equal(r.status, 400, `${JSON.stringify(imp)}: ${r.status}`);
+    }
+    assert.equal(avatarOf(D.id), null);
+  });
+  await check('an Impling that is not in the wallet is refused (checked on the blockchain)', async () => {
+    const r = await call(D.token, { action: 'picture', imp: 1 });
+    assert.deepEqual([r.status, r.body], [403, { error: 'That Impling is not in your connected wallet.' }]);
+    assert.equal(avatarOf(D.id), null);
+  });
+  await check('the Impz list shows only what the wallet holds, and a picture it no longer holds is taken down', async () => {
+    sql(`update public.profiles set avatar_imp = 5 where id = '${D.id}'`); // as if #5 had been chosen, then sold
+    const r = await call(D.token, { action: 'imps' });
+    assert.deepEqual([r.status, r.body], [200, { imps: [], picture: null }]);
+    assert.equal(avatarOf(D.id), null);
+  });
+  await check("a player cannot set or clear a picture directly, or read anyone else's", async () => {
+    sql(`update public.profiles set avatar_imp = 5 where id = '${D.id}'`);
+    for (const body of [{ avatar_imp: 1 }, { avatar_imp: null }]) {
+      assert.ok((await rest(`profiles?id=eq.${D.id}`, { token: D.token, method: 'PATCH', body })).status >= 400, JSON.stringify(body));
+    }
+    assert.ok((await rest(`profiles?id=eq.${E.id}`, { token: D.token, method: 'PATCH', body: { avatar_imp: 1 } })).status >= 400 || avatarOf(E.id) === null);
+    assert.ok((await rest('profiles?select=avatar_imp')).status >= 400, 'a visitor read pictures');
+    assert.deepEqual((await rest('profiles?select=id,avatar_imp', { token: E.token })).body, [{ id: E.id, avatar_imp: null }]);
+    for (const token of [D.token, undefined]) {
+      assert.ok((await rest('rpc/set_avatar', { token, method: 'POST', body: { p_user: D.id, p_wallet: w[3].address.toLowerCase(), p_imp: 1 } })).status >= 400, 'set_avatar called');
+    }
+    assert.equal(avatarOf(D.id), 5);
   });
   await forgetAttempts(ids);
 
@@ -276,10 +315,10 @@ try {
     await call(E.token, { action: 'disconnect', user_id: D.id, p_user: D.id, address: w[3].address });
     assert.equal(walletOf(D.id), w[3].address.toLowerCase());
   });
-  await check('disconnecting your own wallet clears both the address and the date, and is logged', async () => {
+  await check('disconnecting your own wallet clears the address, the date and the picture, and is logged', async () => {
     assert.equal((await call(D.token, { action: 'disconnect' })).status, 200);
-    const [row] = sql(`select wallet_address, wallet_verified_at from public.profiles where id = '${D.id}'`, true);
-    assert.deepEqual(row, { wallet_address: null, wallet_verified_at: null });
+    const [row] = sql(`select wallet_address, wallet_verified_at, avatar_imp from public.profiles where id = '${D.id}'`, true);
+    assert.deepEqual(row, { wallet_address: null, wallet_verified_at: null, avatar_imp: null }); // the picture goes with the wallet
     const log = sql(`select action from public.wallet_log where user_id = '${D.id}' order by id`, true).map(r => r.action);
     assert.deepEqual(log, ['linked', 'disconnected']);
   });

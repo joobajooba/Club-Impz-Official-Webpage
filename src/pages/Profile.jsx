@@ -4,7 +4,7 @@ import usePageTitle from './usePageTitle.js';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { COUNTRIES } from '../lib/countries.js';
-import { shortAddress, walletRequest } from '../lib/wallet.js';
+import { impPicture, shortAddress, walletRequest } from '../lib/wallet.js';
 import Dialog from '../components/Dialog/Dialog.jsx';
 
 const AGE_LABELS = { '13_17': '13 to 17', '18_plus': '18 or over' };
@@ -17,6 +17,7 @@ export default function Profile() {
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [picker, setPicker] = useState(null); // null (closed), 'loading', { imps } or { error }
 
   useEffect(() => {
     if (!profile) return;
@@ -55,6 +56,24 @@ export default function Profile() {
     setMessage({ type: 'success', text: 'Wallet disconnected.' });
   };
 
+  // The server checks the wallet's Impz on the blockchain; the website can never set the picture itself.
+  const openPicker = async () => {
+    setMessage(null);
+    setPicker('loading');
+    const result = await walletRequest('imps');
+    setPicker(result.error ? { error: result.error } : { imps: result.imps });
+    if (!result.error && result.picture !== profile.avatar_imp) await reloadProfile(); // taken down: no longer in the wallet
+  };
+  const choose = async imp => {
+    setBusy(true);
+    const result = await walletRequest('picture', { imp });
+    setBusy(false);
+    if (result.error) return setPicker({ ...picker, error: result.error });
+    setPicker(null);
+    await reloadProfile();
+    setMessage({ type: 'success', text: imp ? `Profile picture set to Imp #${imp}.` : 'Profile picture removed.' });
+  };
+
   return (
     <div className="form-page">
       <h1>My Profile</h1>
@@ -62,6 +81,26 @@ export default function Profile() {
         <div className="form__field">
           <span className="form__label">Username</span>
           <p className="form__readonly">{profile.username}</p>
+        </div>
+        <div className="form__field">
+          <span className="form__label">Profile picture</span>
+          <div className="profile__picture-row">
+            {profile.avatar_imp
+              ? <img className="profile__picture" src={impPicture(profile.avatar_imp)} alt={`Imp #${profile.avatar_imp}`} />
+              : <span className="profile__picture profile__picture--empty" aria-hidden="true" />}
+            {profile.wallet_address ? (
+              <div className="profile__picture-buttons">
+                <button type="button" className="form__button form__button--quiet" disabled={busy} onClick={openPicker}>
+                  {profile.avatar_imp ? 'Change picture' : 'Choose an Imp'}
+                </button>
+                {profile.avatar_imp && (
+                  <button type="button" className="form__button form__button--quiet" disabled={busy} onClick={() => choose(null)}>Remove</button>
+                )}
+              </div>
+            ) : (
+              <p className="form__hint">Connect a wallet to use one of your Impz. Only Impz can be used.</p>
+            )}
+          </div>
         </div>
         <div className="form__field">
           <span className="form__label">Age group</span>
@@ -112,10 +151,33 @@ export default function Profile() {
         )}
         <button type="submit" className="form__button" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
       </form>
+      <Dialog open={!!picker} onClose={() => setPicker(null)} labelledBy="picker-title">
+        <h2 id="picker-title" className="dialog__title">Choose your profile picture</h2>
+        {picker === 'loading' && <p className="profile__confirm-text" role="status">Checking which Impz are in your wallet…</p>}
+        {picker?.imps?.length === 0 && (
+          <p className="profile__confirm-text">There are no Impz in your connected wallet yet. Only Impz can be used as a profile picture.</p>
+        )}
+        {picker?.imps?.length > 0 && (
+          <ul className="profile__imps" aria-label="Impz in your wallet">
+            {picker.imps.map(imp => (
+              <li key={imp}>
+                <button type="button" className="profile__imp" aria-pressed={imp === profile.avatar_imp} disabled={busy} onClick={() => choose(imp)}>
+                  <img src={impPicture(imp)} alt="" loading="lazy" />
+                  <span>#{imp}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {picker?.error && <p className="form__message form__message--error" role="alert">{picker.error}</p>}
+        <div className="profile__confirm-buttons">
+          <button type="button" className="form__button form__button--quiet" onClick={() => setPicker(null)}>Close</button>
+        </div>
+      </Dialog>
       <Dialog open={confirmDisconnect} onClose={() => setConfirmDisconnect(false)} labelledBy="disconnect-title">
         <h2 id="disconnect-title" className="dialog__title">Are you sure?</h2>
         <p className="profile__confirm-text">
-          {profile.wallet_address && shortAddress(profile.wallet_address)} will be removed from your account and the Members page.
+          {profile.wallet_address && shortAddress(profile.wallet_address)} will be removed from your account and the Members page{profile.avatar_imp ? ', and your profile picture taken down' : ''}.
           You can link a wallet again at any time.
         </p>
         <div className="profile__confirm-buttons">

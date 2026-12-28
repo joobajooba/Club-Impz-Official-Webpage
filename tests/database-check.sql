@@ -112,10 +112,12 @@ begin
 
   -- 6. Wallets. Made-up players only (p1 is 18+, p2 is 13 to 17); everything is cancelled at the end.
   insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
-    (p1, 'dbcheck-p1@example.com', now(), ok || jsonb_build_object('username', 'dbcheck_p1', 'wallet_address', addr1, 'wallet_verified_at', '2020-01-01')),
+    (p1, 'dbcheck-p1@example.com', now(), ok || jsonb_build_object('username', 'dbcheck_p1', 'wallet_address', addr1, 'wallet_verified_at', '2020-01-01', 'avatar_imp', 7)),
     (p2, 'dbcheck-p2@example.com', now(), ok || '{"username":"dbcheck_p2","age_group":"13_17"}');
   select count(*) into n from public.profiles where id = p1 and wallet_address is null and wallet_verified_at is null;
   r := r || case when n = 1 then 'wallet slipped into sign-up: ignored | ' else 'wallet slipped into sign-up: SAVED | ' end;
+  select count(*) into n from public.profiles where id = p1 and avatar_imp is null;
+  r := r || case when n = 1 then 'picture slipped into sign-up: ignored | ' else 'picture slipped into sign-up: SAVED | ' end;
 
   -- The server's own helpers (run here as the database owner, like the server function).
   res := public.link_wallet(p1, addr1);  r := r || 'server link: ' || res || ' | ';
@@ -185,8 +187,75 @@ begin
   end;
   execute 'reset role';
 
+  -- 7. Profile pictures. Same made-up players: p1 has addr1, p2 has addr2.
+  r := r || 'server sets picture: ' || public.set_avatar(p1, addr1, 7::smallint) || ' | ';
+  r := r || case when public.set_avatar(p1, addr2, 8::smallint) then 'picture for a wallet the player no longer has SAVED | '
+                 else 'picture for a wallet the player no longer has refused | ' end;
+  begin
+    perform public.set_avatar(p1, addr1, 0::smallint);     r := r || 'picture 0 SAVED | ';
+  exception when check_violation then                      r := r || 'picture 0 refused | ';
+  end;
+  begin
+    perform public.set_avatar(p1, addr1, 2223::smallint);  r := r || 'picture 2223 SAVED | ';
+  exception when check_violation then                      r := r || 'picture 2223 refused | ';
+  end;
+  perform public.set_avatar(p2, addr2, 9::smallint);
+  begin
+    update public.profiles set wallet_address = null, wallet_verified_at = null where id = p2;  r := r || 'picture without a wallet SAVED | ';
+  exception when check_violation then                                                         r := r || 'picture without a wallet refused | ';
+  end;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', p2, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.profiles where id = p2 and avatar_imp = 9;  r := r || 'own picture readable: ' || n || ' | ';
+  for t in select * from (values
+    ('write own picture',  'update public.profiles set avatar_imp = 1 where id = $1'),
+    ('clear own picture',  'update public.profiles set avatar_imp = null where id = $1'),
+    ('call set_avatar',    'select public.set_avatar($1, ''0x'' || repeat(''c'', 40), 1::smallint)')
+  ) as v(name, sql) loop
+    begin
+      execute t.sql using p2;  r := r || t.name || ' ALLOWED | ';
+    exception when insufficient_privilege then r := r || t.name || ' denied | ';
+    end;
+  end loop;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+  execute 'set local role anon';
+  begin
+    perform avatar_imp from public.profiles;  r := r || 'visitor reads pictures ALLOWED | ';
+  exception when insufficient_privilege then  r := r || 'visitor reads pictures denied | ';
+  end;
+  execute 'reset role';
+  execute 'grant update (avatar_imp) on public.profiles to authenticated'; -- a mistake on purpose: the trigger must still refuse
+  perform set_config('request.jwt.claims', json_build_object('sub', p2, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    update public.profiles set avatar_imp = 1 where id = p2;  r := r || 'trigger lock: picture ALLOWED | ';
+  exception when insufficient_privilege then                  r := r || 'trigger lock: picture refused | ';
+  end;
+  execute 'reset role';
+
+  -- Members page pictures: adults only; sold Impz come down when the page refreshes its blockchain copy.
+  perform public.set_avatar(p1, addr1, 7::smallint);   -- p1 is 18+, p2 (13 to 17) still has #9
+  r := r || case when public.list_members(1000, 0)::text like '%"picture": 7%' then 'adult picture shown | ' else 'adult picture MISSING | ' end;
+  r := r || case when public.list_members(1000, 0)::text like '%"picture": 9%' then 'under-18 picture SHOWN | ' else 'under-18 picture hidden | ' end;
+  r := r || case when public.clear_sold_pictures(array_fill(null::text, array[100])) = 0
+                 then 'partial owner list clears nothing | ' else 'partial owner list cleared pictures: SAVED | ' end;
+  perform public.clear_sold_pictures(array_fill(addr1, array[2222]));  -- every Impz held by addr1: p1 keeps #7, p2 (addr2) loses #9
+  select count(*) into n from public.profiles where (id = p1 and avatar_imp = 7) or (id = p2 and avatar_imp is null);
+  r := r || case when n = 2 then 'sold pictures come down, held ones stay | ' else 'sold picture still SHOWN | ' end;
+  perform set_config('request.jwt.claims', json_build_object('sub', p2, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    perform public.clear_sold_pictures(array[]::text[]);  r := r || 'call clear_sold_pictures ALLOWED | ';
+  exception when insufficient_privilege then              r := r || 'call clear_sold_pictures denied | ';
+  end;
+  execute 'reset role';
+
   -- Disconnect, and the log of both events.
   r := r || 'server disconnect: ' || public.unlink_wallet(p1) || ' | ';
+  select count(*) into n from public.profiles where id = p1 and avatar_imp is not null;
+  r := r || case when n = 0 then 'disconnect takes the picture down | ' else 'picture after disconnect SHOWN | ' end;
   select string_agg(action, ',' order by id) into res from public.wallet_log where user_id = p1;
   r := r || 'log: ' || coalesce(res, 'EMPTY') || ' | ';
 
@@ -196,7 +265,7 @@ begin
   r := r || coalesce('RLS OFF on ' || res, 'RLS on for wallet tables') || ' | ';
   select string_agg(p.proname, ',') into res from pg_proc p
    where p.pronamespace = 'public'::regnamespace
-     and p.proname in ('link_wallet', 'unlink_wallet', 'clean_wallet_tables', 'list_members', 'protect_wallet_columns')
+     and p.proname in ('link_wallet', 'unlink_wallet', 'clean_wallet_tables', 'list_members', 'protect_wallet_columns', 'set_avatar', 'protect_avatar_column', 'clear_sold_pictures')
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')
           or not coalesce(p.proconfig @> array['search_path=""'], false));
   r := r || coalesce('helpers OPEN or unpinned: ' || res, 'wallet helpers server-only, search_path empty');

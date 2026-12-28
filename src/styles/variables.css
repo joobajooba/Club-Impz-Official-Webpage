@@ -156,6 +156,10 @@
   --team-accent-red: var(--imp-red);       /* each person's colour, to match their imp */
   --team-accent-violet: var(--imp-violet);
   --team-accent-gold: var(--prize-gold);
+
+  /* Profile picture */
+  --profile-picture: 128px;          /* the 64 x 64 Impling at 2 screen pixels a block */
+  --profile-imp: 84px;               /* one choice in the picker */
 }
 
 /* Phones: the gaps shrink first, then the buttons, never below 40px. */

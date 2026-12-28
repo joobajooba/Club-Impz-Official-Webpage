@@ -118,5 +118,44 @@ await check('a smart-wallet check that errors for any other reason counts as "no
   assert.equal(await verify(await other.signMessage({ message }), message, wallet.address.toLowerCase(), broken), false);
 });
 
+// Profile pictures (supabase/functions/wallet/pictures.js)
+const { cleanImp, holdsImp, impsHeldBy, FIRST_IMP, LAST_IMP } = await import('../supabase/functions/wallet/pictures.js');
+const { IMPLINGZ } = await import('../supabase/functions/members/holdings.js');
+const me = wallet.address.toLowerCase(), them = other.address.toLowerCase();
+await check('picture numbers: only whole numbers 1 to 2,222', async () => {
+  assert.deepEqual([1, 777, 2222].map(cleanImp), [1, 777, 2222]);
+  for (const bad of [0, 2223, -1, 1.5, '7', null, true, NaN, Infinity, [7], { id: 7 }, 1e20]) assert.equal(cleanImp(bad), undefined, JSON.stringify(bad));
+  assert.deepEqual([FIRST_IMP, LAST_IMP], [1, 2222]);
+});
+await check("a wallet's Impz: only the ones it holds, asking about all 2,222", async () => {
+  let asked;
+  const read = async ids => { asked = ids; return ids.map(id => (id === 5 || id === 2222 ? me : id === 6 ? them : id === 7 ? null : them)); };
+  assert.deepEqual(await impsHeldBy(me, undefined, read), [5, 2222]);
+  assert.equal(asked.length, 2222);
+  assert.deepEqual([asked[0], asked.at(-1)], [1, 2222]);
+});
+await check('choosing a picture asks the Implingz contract only, and only its current owner passes', async () => {
+  const calls = [];
+  const client = owner => ({ readContract: async args => { calls.push(args); if (owner instanceof Error) throw owner; return owner; } });
+  assert.equal(await holdsImp(me, 5, undefined, client(wallet.address)), true); // checksummed answer still matches
+  assert.equal(await holdsImp(me, 5, undefined, client(other.address)), false);
+  assert.equal(await holdsImp(me, 5, undefined, client(new Error('execution reverted'))), false); // burned or missing
+  assert.ok(calls.every(c => c.address === IMPLINGZ && c.functionName === 'ownerOf'), 'asked another contract');
+  assert.equal(calls[0].args[0], 5n);
+});
+await check('every Impling has its picture saved on this site (static/imps, 64 x 64)', async () => {
+  const missing = [];
+  for (let id = FIRST_IMP; id <= LAST_IMP; id++) {
+    let png; try { png = readFileSync(`static/imps/${id}.png`); } catch { missing.push(id); continue; }
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [64, 64], `#${id} is not 64 x 64`);
+  }
+  assert.equal(missing.length, 0, `${missing.length} pictures missing, from #${missing[0]}: run npm run imp-pictures`);
+});
+await check('if the blockchain cannot be reached, picture checks refuse safely (ask to try again)', async () => {
+  const down = new HttpRequestError({ url: 'https://rpc.example' });
+  await assert.rejects(holdsImp(me, 5, undefined, { readContract: async () => { throw down; } }), ChainUnavailable);
+  await assert.rejects(impsHeldBy(me, undefined, async () => { throw down; }), ChainUnavailable);
+});
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

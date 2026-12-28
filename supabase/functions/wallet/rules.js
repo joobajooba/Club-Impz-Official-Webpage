@@ -41,7 +41,7 @@ export function buildMessage({ username, address, origin, now = new Date() }) {
 }
 
 // True if a blockchain error means "couldn't reach it", not "the signature is wrong".
-const isNetworkError = err =>
+export const isNetworkError = err =>
   !!err?.walk?.(e => ['HttpRequestError', 'TimeoutError', 'RpcRequestError', 'WebSocketRequestError'].includes(e.name));
 
 export class ChainUnavailable extends Error {}

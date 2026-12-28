@@ -31,6 +31,8 @@ async function refreshHoldings(admin) {
   const ids = Array.from(TIERS, (_, i) => FIRST_ID + i);
   const owners = await readOwners(ids, Deno.env.get('ROBINHOOD_RPC_URL') || undefined);
   must(await admin.rpc('save_impz_holdings', { p_rows: countByOwner(owners, TIERS) }));
+  // Profile pictures of Impz that have left the player's wallet come down (owners[0] is Impling #1).
+  must(await admin.rpc('clear_sold_pictures', { p_owners: owners }));
 }
 
 const handler = withSupabase({ auth: 'publishable', cors: 'disabled' }, async (req, ctx) => {
