@@ -16,7 +16,7 @@
   backdrop-filter: var(--glass-blur);
   color: var(--color-text);
   font-family: var(--menu-font);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .profile-menu:popover-open { display: flex; }
@@ -50,3 +50,8 @@
   outline: 2px solid var(--focus-color);
   outline-offset: -2px;
 }
+
+.profile-menu__wallet { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* The player's profile picture inside the navbar button: their Impling, kept sharp. */
+.profile-menu__picture { width: 100%; height: 100%; border-radius: inherit; image-rendering: pixelated; }

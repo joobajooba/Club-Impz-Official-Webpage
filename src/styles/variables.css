@@ -3,6 +3,7 @@
   --color-bg: #1E1E1E;
   --color-navbar: #1E1E1E;
   --color-placeholder: #3A3A3A;
+  --outline-color: transparent; /* edge drawn round cards and controls; high contrast shows it */
   --brand-red: #F12F38;      /* exact colours from the logo */
   --brand-blue: #2356F6;
   --brand-gradient: linear-gradient(90deg, var(--brand-red), var(--brand-blue));
@@ -14,10 +15,12 @@
   --logo-size: 80%;          /* logo height, of the bar above the gradient line */
   --logo-aspect: 3.475;      /* width / height of src/assets/navbar_logo.png */
   --logo-clearance: 12px;    /* least gap between the logo and the buttons either side */
-  --button-size: 65%;        /* Menu tap area, of navbar height */
-  --avatar-radius: 4px;      /* rounded-square profile picture */
-  --icon-button-min: 36px;   /* smallest Menu tap area */
-  --icon-scale: 0.625;       /* icon drawing, of its button; the profile picture matches it */
+  --nav-button: 46px;        /* navbar buttons and profile picture (sized like the reference site) */
+  --nav-symbol: 22px;        /* symbol inside a navbar button */
+  --nav-button-radius: 5px;
+  --nav-button-gap: 16px;
+  --nav-button-bg: #2E2E2E;
+  --nav-button-hover: #3A3A3A;
   --focus-color: #FFFFFF;
 
   /* Card menu */
@@ -36,5 +39,270 @@
   --color-muted: #A1A1AA;
   --color-error: #FF8A8A;
   --color-success: #8FE3A8;
+
+  /* Members table */
+  --members-width: 1120px;
+  --members-avatar: 44px;
+  --color-row: #262626;
+  --color-tier-1: #8FB4FF;
+  --color-tier-2: #D59BFF;
+  --color-tier-3: #FFC857;
+  --color-place-1: #FFC857;  /* gold, silver and bronze for the three biggest collections */
+  --color-place-2: #D5DAE1;
+  --color-place-3: #E0955A;
+  --color-on-place: #1E1E1E;
+
+  --models-filters: clamp(250px, 22vw, 340px); /* 3D Models: width of the filter bar */
+
   --menu-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --switch-off: #52525B;
+  --slider-fill: #FFFFFF;  /* volume slider: filled part and handle */
+  --slider-track: #52525B; /* volume slider: unfilled part, dim so the level stands out */
+  --control-bg: #383838;     /* unselected choices and plain buttons inside cards */
+  --control-hover: #444444;
+  --choice-selected-bg: #E4E4E7; /* chosen option in a row of choices */
+  --choice-selected-text: #18181B;
+  --separator: rgba(255, 255, 255, 0.08); /* faint line between settings */
+  color-scheme: dark;
+
+  /* Page sections */
+  --font-display: "Gasoek One", Impact, "Arial Black", sans-serif; /* chunky, like the logo's letters */
+  --hero-image: url("../assets/homepage_banner.webp"); /* the big picture at the top of the home page */
+  --scene-image: url("../assets/pixel_gradient.png");  /* behind the three pixel imps */
+  --hero-height: calc(clamp(460px, 68svh, 720px) - 84px); /* below the navbar */
+  --hero-height-phone: calc(210px + 41.5vw);
+  --page-width: 1240px;
+  --page-gap: max(20px, 5vw);         /* least space at the sides of the page */
+  --section-gap: clamp(56px, 8vw, 112px);   /* space inside a section, above and below */
+  --section-split: clamp(20px, 3vw, 40px);  /* strip of page colour between sections */
+  --color-band: #29272F;              /* background of the sections */
+  --color-ink: #14121C;               /* title shadow, dark buttons */
+  --color-ink-hover: #2B2838;
+  --color-light: #FFFFFF;             /* main hero button */
+  --color-light-hover: #FFE3E5;
+  --corner-radius: 8px;               /* smooth corners on buttons, pictures and the members table */
+
+  /* Pixel imps */
+  --imp-red: #F12F38;
+  --imp-red-shade: #A81C2C;
+  --imp-blue: #2356F6;
+  --imp-blue-shade: #1737A8;
+  --imp-violet: #A23FC4;
+  --imp-violet-shade: #6B2389;
+  --imp-orange: #FF8A3D;
+  --imp-orange-shade: #B9501A;
+  --imp-bone: #F1E6D8;
+  --imp-bone-shade: #A99C90;
+  --imp-horn: #FFD9A0;
+  --imp-white: #FFFFFF;
+  --imp-tile-warm: #4A1B2C;
+  --imp-tile-cool: #1B2550;
+  --imp-tile-dusk: #38204F;
+  --prize-gold: #F2A900;
+
+  /* Club Calendar */
+  --cal-page-width: 1560px;
+  --cal-page-top: clamp(28px, 4vw, 56px);
+  --cal-page-gap: var(--page-gap);
+  --cal-page-gap-phone: 12px;
+  --cal-side-width: 340px;           /* "Coming up" panel */
+  --cal-columns-gap: 24px;
+  --cal-day-height: 118px;
+  --cal-day-height-phone: 56px;
+  --cal-gap: 6px;                    /* between day boxes */
+  --cal-gap-phone: 3px;
+  --cal-radius: 10px;
+  --cal-radius-phone: 6px;
+  --cal-control: 44px;               /* arrows, Today, pop-up close */
+  --cal-day-bg: var(--color-card);
+  --cal-day-faded-bg: #242424;       /* days from the months either side */
+  --cal-today-outline: var(--color-text);
+  --cal-today-width: 2px;
+  --brand-gradient-down: linear-gradient(180deg, var(--brand-red), var(--brand-blue)); /* event's left edge */
+  --event-edge: 4px;
+  --event-bg: #383838;
+  --event-hover: #444444;
+  --event-bar-phone: 6px;
+  --date-block-size: 56px;
+  /* Gradient with a light shade on top, so the white date stays readable on the red end. */
+  --date-block-bg: linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.18)), var(--brand-gradient);
+  --dialog-width: 460px;             /* pop-ups (components/Dialog) */
+  --dialog-radius: 10px;
+  --dialog-control: 44px;            /* the pop-up's ✕ */
+  --dialog-backdrop: rgba(0, 0, 0, 0.6);
+  --dialog-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+
+  /* FAQs */
+  --faq-width: 800px;
+  --faq-radius: 10px;
+  --faq-link-line: var(--brand-red); /* underline under links in answers */
+
+  /* Official Links */
+  --link-tile-size: 140px;           /* logo squares */
+  --link-tile-size-phone: 110px;
+  --link-tile-radius: 5px;
+  --link-tile-gap: 32px;
+  --link-tile-border: rgba(255, 255, 255, 0.14);
+  --link-tile-border-hover: rgba(255, 255, 255, 0.32);
+
+  /* Meet the Team */
+  --team-width: 1120px;
+  --team-card-gap: 28px;
+  --team-side-width: 300px;          /* left part: picture, name and role */
+  --team-picture: 256px;             /* the imps are 64 blocks wide: 4 screen pixels a block, so they stay even */
+  --team-picture-phone: 128px;       /* 2 a block */
+  --team-text-width: 640px;          /* longest line of an introduction */
+  --team-glow: 22%;                  /* strength of the colour glow at the right of each card */
+  --team-accent-red: var(--imp-red);       /* each person's colour, to match their imp */
+  --team-accent-violet: var(--imp-violet);
+  --team-accent-gold: var(--prize-gold);
+
+  /* Profile picture */
+  --profile-picture: 128px;          /* the 64 x 64 Impling at 2 screen pixels a block */
+  --profile-imp: 84px;               /* one choice in the picker */
+}
+
+/* Phones: the gaps shrink first, then the buttons, never below 40px. */
+@media (max-width: 600px) { :root { --logo-clearance: 8px; --nav-button-gap: 8px; } }
+@media (max-width: 380px) { :root { --nav-button-gap: 4px; } }
+@media (max-width: 340px) { :root { --nav-button: 40px; --nav-symbol: 20px; } }
+
+/* ---- Settings (applied as attributes on <html> by static/site-settings.js) ---- */
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #F6F6F7;
+  --color-navbar: #FFFFFF;
+  --color-placeholder: #C9C9CF;
+  --color-text: #18181B;
+  --color-hover: rgba(0, 0, 0, 0.06);
+  --color-card: #ECECEF;
+  --color-card-hover: #E3E3E7;
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(0, 0, 0, 0.12);
+  --color-muted: #52525B;
+  --color-error: #B4141C;
+  --color-success: #13703A;
+  --focus-color: #18181B;
+  --nav-button-bg: #ECECEF;
+  --nav-button-hover: #DDDDE2;
+  --switch-off: #8A8A93;
+  --slider-fill: #18181B;
+  --slider-track: #C4C4CC;
+  --control-bg: #FFFFFF;
+  --control-hover: #F4F4F6;
+  --color-band: #E9E7EF;     /* home page sections */
+  --choice-selected-bg: #27272A;
+  --choice-selected-text: #FFFFFF;
+  --separator: rgba(0, 0, 0, 0.1);
+  --cal-day-faded-bg: #F0F0F2;
+  --link-tile-border: rgba(0, 0, 0, 0.14);
+  --link-tile-border-hover: rgba(0, 0, 0, 0.32);
+  --event-bg: #FFFFFF;
+  --event-hover: #F4F4F6;
+  --dialog-backdrop: rgba(24, 24, 27, 0.45);
+  --dialog-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+  --color-row: #FFFFFF;
+  --color-tier-1: #2F55C8;   /* darker tier colours: readable on white */
+  --color-tier-2: #8227BF;
+  --color-tier-3: #8A5600;
+}
+
+:root[data-contrast='on'] {
+  --color-bg: #000000;
+  --color-navbar: #000000;
+  --color-placeholder: #FFFFFF;
+  --color-text: #FFFFFF;
+  --color-muted: #FFFFFF;
+  --color-hover: rgba(255, 255, 255, 0.2);
+  --color-card: #000000;
+  --color-card-hover: #1A1A1A;
+  --glass-bg: #000000;
+  --glass-border: #FFFFFF;
+  --color-error: #FF9C9C;
+  --color-success: #9CF5B6;
+  --focus-color: #FFFF00;
+  --nav-button-bg: #000000;
+  --nav-button-hover: #262626;
+  --control-bg: #000000;
+  --control-hover: #262626;
+  --choice-selected-bg: #FFFFFF;
+  --choice-selected-text: #000000;
+  --color-band: #000000;
+  --separator: #FFFFFF;
+  --outline-color: #FFFFFF;
+  --switch-off: #000000;
+  --slider-fill: #FFFFFF;
+  --slider-track: #808080;
+  --brand-gradient: linear-gradient(90deg, #C8101A, #1238C8); /* darker ends: white text stays readable */
+  --cal-day-faded-bg: #000000;
+  --cal-today-width: 4px;            /* every box has an edge here, so today's is thicker */
+  --faq-link-line: currentColor;
+  --link-tile-border: var(--outline-color);
+  --link-tile-border-hover: var(--outline-color);
+  --event-bg: #000000;
+  --event-hover: #262626;
+  --date-block-bg: var(--brand-gradient);
+  --color-row: #000000;
+  --team-glow: 0%;                   /* plain card behind the text */
+}
+
+:root[data-contrast='on'][data-theme='light'] {
+  --color-bg: #FFFFFF;
+  --color-navbar: #FFFFFF;
+  --color-placeholder: #000000;
+  --color-text: #000000;
+  --color-muted: #000000;
+  --color-hover: rgba(0, 0, 0, 0.12);
+  --color-card: #FFFFFF;
+  --color-card-hover: #EDEDED;
+  --glass-bg: #FFFFFF;
+  --glass-border: #000000;
+  --color-error: #A00008;
+  --color-success: #0B5A2B;
+  --focus-color: #0000CC;
+  --nav-button-bg: #FFFFFF;
+  --nav-button-hover: #E6E6E6;
+  --control-bg: #FFFFFF;
+  --control-hover: #E6E6E6;
+  --choice-selected-bg: #000000;
+  --choice-selected-text: #FFFFFF;
+  --color-band: #FFFFFF;
+  --separator: #000000;
+  --outline-color: #000000;
+  --switch-off: #FFFFFF;
+  --slider-fill: #000000;
+  --slider-track: #767676;
+  --cal-day-faded-bg: #FFFFFF;
+  --event-bg: #FFFFFF;
+  --event-hover: #E6E6E6;
+  --color-row: #FFFFFF;
+  --color-tier-1: #0033A0;
+  --color-tier-2: #5E0B99;
+  --color-tier-3: #5C3A00;
+}
+
+:root[data-transparency='reduce'] {
+  --team-glow: 0%;
+  --glass-bg: var(--color-card);
+  --glass-blur: none;
+  --dialog-backdrop: rgba(0, 0, 0, 0.85);
+}
+
+/* Text size scales every rem-based size on the site. */
+:root[data-text-size='small'] { font-size: 87.5%; }
+:root[data-text-size='large'] { font-size: 112.5%; }
+:root[data-text-size='xlarge'] { font-size: 137.5%; }
+
+/* Meet the Team on narrow phones with big text or roomy spacing: a smaller picture (still 1 screen
+   pixel per imp block) leaves room for the name and role beside it. */
+@media (max-width: 420px) {
+  :root[data-text-size='large'], :root[data-text-size='xlarge'], :root[data-spacing='roomy'] { --team-picture-phone: 64px; }
+}
+
+/* Easy-to-read font: wide, clear fonts already on people's devices (no download). It replaces the
+   chunky heading font too. */
+:root[data-easy-font='on'] {
+  --menu-font: Verdana, Tahoma, "DejaVu Sans", "Noto Sans", sans-serif;
+  --font-display: var(--menu-font);
 }

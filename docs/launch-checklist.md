@@ -10,6 +10,11 @@ tags:
 
 Things to do before the site goes live. Tick them off as you go.
 
+## 3D Models page
+
+- [ ] Switch off the test number search: set `NUMBER_SEARCH_ON` to `false` in `src/lib/impTraits.js`.
+- [ ] Copy the Content-Security-Policy to the real host again from `vite.config.js`. It changed for the 3D models.
+
 ## Bot protection
 
 - [ ] Turnstile is set up for testing with `127.0.0.1` allowed. At launch, make a **separate widget for the real domain only** (no local addresses), and swap in its site key and secret key.
@@ -41,13 +46,26 @@ impz.club currently runs the old website and an old Supabase database.
 
 - [ ] Decide whether anything in the old database (players, data) must be kept or moved. Back it up first.
 - [ ] Host the new site (with every security header from `vite.config.js`).
+- [ ] **Before moving it:** every Impling's details live on the old site (`https://www.impz.club/api/metadata/1` to `/2222`, and `/avatars/`). The collection's contract points there, so the new host must answer the same addresses, or OpenSea and wallets lose the names, pictures and traits.
 - [ ] Point impz.club at the new host. The old site stops being reachable there.
 - [ ] Update Supabase Site URL and Redirect URLs to `https://impz.club`, and set the login function's `ALLOWED_ORIGINS` to `https://impz.club`.
 - [ ] Remove `localhost` from the live Turnstile widget (or use a separate production widget).
 
+## Members page
+
+- [ ] Say in the Privacy Policy that username, join date, Impz counts and, for 18 and over, region and a shortened wallet address are shown publicly. (The draft already says this.)
+- [ ] Consider a private Robinhood Chain address (for example from Alchemy) if the free public one is too slow: `npx supabase secrets set ROBINHOOD_RPC_URL=...`.
+
+## Wallet linking
+
+- [ ] Get a free WalletConnect project ID at https://dashboard.reown.com, put it in `.env.local` as `VITE_WALLETCONNECT_PROJECT_ID`, and add `https://impz.club` (and `http://localhost:8080` for testing) to its allowed domains.
+- [ ] Set `ALLOWED_ORIGINS` for the `wallet` function to `https://impz.club` (same setting as the login function).
+- [ ] Try each wallet (MetaMask, Rabby, Glyph, WalletConnect) once on the real site with an empty wallet.
+- [ ] Turn on **Leaked password protection** in Supabase (Authentication, then Passwords). The security advisor asks for it.
+
 ## Legal
 
-- [ ] Replace the draft **Terms** and **Privacy Policy** with the real text, ideally checked by a lawyer.
+- [x] Replace the draft **Terms** and **Privacy Policy** with the real text, ideally checked by a lawyer.
 - [ ] When they change, bump the version in **both** `src/lib/terms.js` and the database's `current_terms_version()` (a new migration).
 - [ ] Keep a copy of every old version (for example `/terms/2026-12-22-draft`), and make My Profile link each player to the version **they** agreed to. Right now it links the current pages, which is right only while there is one version.
 

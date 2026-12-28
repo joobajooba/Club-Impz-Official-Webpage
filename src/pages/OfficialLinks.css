@@ -1,0 +1,99 @@
+/* Official Links. Colours and sizes come from variables.css ("Official Links" block). */
+
+.links-page {
+  max-width: calc(var(--faq-width) + 2 * var(--page-gap));
+  margin: 0 auto;
+  padding: var(--cal-page-top) var(--page-gap) var(--section-gap);
+  text-align: center;
+}
+
+.links-page__title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: min(clamp(2.25rem, 4.6vw, 3.75rem), 12vw);
+  font-weight: 400;
+  line-height: 1.02;
+  overflow-wrap: break-word;
+}
+
+.links-page__intro { margin: 0 0 40px; color: var(--color-muted); font-size: 1.0625rem; line-height: 1.5; }
+
+.links-page__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--link-tile-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One link: a square logo button with its name underneath (the whole thing is one button). */
+.link-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-tile__square {
+  display: grid;
+  place-items: center;
+  width: var(--link-tile-size);
+  height: var(--link-tile-size);
+  border: 1px solid var(--link-tile-border);
+  border-radius: var(--link-tile-radius);
+  background: var(--color-card);
+  transition: background-color 0.2s ease, border-color 0.2s ease, translate 0.2s ease;
+}
+
+/* Both logos fit the same box in the middle, keeping their shape (never stretched or cropped). */
+.link-tile__logo {
+  width: var(--logo-share, 55%);
+  height: var(--logo-share, 55%);
+  object-fit: contain;
+}
+/* One-colour logos (X): white on the dark themes, black on the light ones. */
+.link-tile__logo--light-theme,
+:root[data-theme='light'] .link-tile__logo--dark-theme { display: none; }
+:root[data-theme='light'] .link-tile__logo--light-theme { display: block; }
+
+.link-tile__name { font-size: 0.875rem; font-weight: 600; }
+
+.link-tile:hover .link-tile__square { background: var(--color-card-hover); border-color: var(--link-tile-border-hover); translate: 0 -2px; }
+.link-tile:focus-visible { outline: none; }
+.link-tile:focus-visible .link-tile__square { outline: 2px solid var(--focus-color); outline-offset: 3px; }
+:root[data-motion='reduce'] .link-tile:hover .link-tile__square { translate: none; }
+
+/* Leaving pop-up */
+.leaving__text { margin: 0; line-height: 1.5; }
+.leaving__address { margin: 8px 0 0; color: var(--color-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+
+.leaving__buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.leaving__buttons > * { flex: 1 1 140px; }
+
+.leaving__cancel {
+  min-height: 56px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: var(--nav-button-radius);
+  background: var(--control-bg);
+  box-shadow: inset 0 0 0 1px var(--outline-color);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.leaving__cancel:hover { background: var(--control-hover); }
+.leaving__cancel:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  .links-page { padding-inline: var(--cal-page-gap-phone); }
+  .link-tile__square { width: var(--link-tile-size-phone); height: var(--link-tile-size-phone); }
+}

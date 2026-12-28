@@ -1,0 +1,184 @@
+/* Settings cards reuse the menu card style (.card-nav__card); these are just the controls. */
+.settings-card { gap: 14px; }
+
+/* Faint line between the settings in a card */
+.settings-card .settings__item + .settings__item {
+  padding-top: 14px;
+  border-top: 1px solid var(--separator);
+}
+.settings-card .card-nav__label { margin: 0; }
+
+.settings__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  container-type: inline-size; /* lets the choice rows react to the card's width */
+}
+
+.settings__name { padding: 0; font-size: 1rem; font-weight: 600; }
+/* Floated, a legend becomes ordinary content: it sits below the separator line, not on it. */
+legend.settings__name { float: left; width: 100%; }
+
+/* Label on the left, control on the right, lined up down the card. */
+.settings__row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* Joined buttons for several choices. They wrap onto a second row when the text is too big. */
+.settings__options {
+  display: grid;
+  grid-template-columns: repeat(var(--count, 2), minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--outline-color);
+}
+
+.settings__options[data-count='3'] { --count: 3; }
+.settings__options[data-count='4'] { --count: 4; }
+/* rem follows the Text size setting. Too narrow for 4 (big text, roomy spacing): 2 x 2. Too narrow for 3: one per row. */
+@container (max-width: 17rem) { .settings__options[data-count='4'] { --count: 2; } }
+:root[data-spacing='roomy'] .settings__options[data-count='4'] { --count: 2; }
+@container (max-width: 11rem) { .settings__options[data-count='3'] { --count: 1; } }
+
+.settings__option {
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--control-bg);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.settings__option:hover { background: var(--control-hover); }
+
+/* Chosen: highlighted (light grey in dark mode, dark grey in light mode) and bold. */
+.settings__option:has(input:checked) {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-text);
+  font-weight: 700;
+}
+
+.settings__tick { display: none; flex: none; width: 1em; height: 1em; }
+
+.settings__option:has(input:focus-visible) { /* inside the row's rounded clip, so drawn inwards */
+  outline: 3px solid var(--focus-color);
+  outline-offset: -3px;
+}
+
+.settings__row:has(input:focus-visible) .settings__switch,
+.settings__slider:focus-visible,
+.settings__button:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+  position: relative; /* keeps the ring above the joined neighbour */
+  z-index: 1;
+}
+
+/* Off / On switch: the knob moves right and shows a tick when on. */
+.settings__switch {
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--switch-off);
+  box-shadow: inset 0 0 0 2px var(--outline-color);
+  transition: background-color 0.2s ease;
+}
+
+.settings__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: var(--brand-blue);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--outline-color);
+  transition: transform 0.2s ease;
+}
+
+.settings__knob .settings__tick { width: 16px; height: 16px; }
+
+input:checked + .settings__switch { background: var(--brand-gradient); }
+input:checked + .settings__switch .settings__knob { transform: translateX(22px); }
+input:checked + .settings__switch .settings__tick { display: block; }
+
+.settings__value { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.settings__slider {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  --thumb: 20px;
+  /* --level (0 to 1) is set by SettingsCards.jsx; the fill ends under the handle's centre. */
+  --filled: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--level, 1));
+}
+.settings__slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--slider-fill) var(--filled), var(--slider-track) var(--filled));
+}
+.settings__slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--slider-fill);
+}
+.settings__slider::-moz-range-track { height: 6px; border-radius: 3px; background: var(--slider-track); }
+.settings__slider::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--slider-fill); }
+.settings__slider::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--slider-fill); }
+
+.settings__button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--control-bg);
+  box-shadow: inset 0 0 0 1px var(--outline-color);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings__button:hover { background: var(--control-hover); }
+.settings__button--strong { background: var(--brand-gradient); color: var(--color-on-current); }
+.settings__button--strong:hover { background: var(--brand-gradient); filter: brightness(1.1); }
+
+.settings__confirm { display: flex; flex-direction: column; gap: 8px; }
+.settings__confirm-buttons { display: flex; gap: 8px; }
+.settings__confirm-buttons .settings__button { flex: 1; }
+
+.settings__status { margin: 0; min-height: 1.2em; font-size: 0.875rem; color: var(--color-muted); }
+.settings__status:empty { display: none; }

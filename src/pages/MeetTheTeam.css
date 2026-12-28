@@ -1,0 +1,128 @@
+/* Meet the Team. Colours and sizes come from variables.css ("Meet the Team" block). */
+
+.team-page {
+  max-width: calc(var(--team-width) + 2 * var(--page-gap));
+  margin: 0 auto;
+  padding: var(--cal-page-top) var(--page-gap) var(--section-gap);
+}
+
+.team-page__title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: min(clamp(2.25rem, 4.6vw, 3.75rem), 12vw);
+  font-weight: 400;
+  line-height: 1.02;
+  overflow-wrap: break-word;
+}
+
+.team-page__intro { margin: 0 0 36px; color: var(--color-muted); font-size: 1.0625rem; line-height: 1.5; }
+
+.team-page__list { display: grid; gap: var(--team-card-gap); margin: 0; padding: 0; list-style: none; }
+
+/* One person: a wide card. */
+.team-card {
+  overflow: hidden;
+  border-radius: var(--corner-radius);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--outline-color);
+}
+.team-card__inner { display: grid; grid-template-columns: var(--team-side-width) minmax(0, 1fr); }
+
+/* Left: picture, name, role, X. */
+.team-card__person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 22px; /* 22 + 256 + 22 = the 300px side */
+  text-align: center;
+}
+
+.team-card__picture {
+  display: block;
+  width: var(--team-picture);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 2px var(--accent); /* a frame outside the picture, so the picture keeps its full size */
+  border-radius: var(--corner-radius);
+  image-rendering: pixelated; /* keeps the pixel art sharp when shown smaller */
+}
+
+.team-card__who { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+
+.team-card__name {
+  margin: 18px 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.team-card__role { margin: 0; color: var(--color-muted); font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; } /* long roles wrap on tiny screens with big text */
+
+.team-card__x {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: 14px;
+  border-radius: var(--nav-button-radius);
+  background: var(--nav-button-bg);
+  box-shadow: inset 0 0 0 1px var(--outline-color);
+}
+.team-card__x:hover { background: var(--nav-button-hover); }
+.team-card__x:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 3px; }
+.team-card__x-logo { width: 18px; height: 18px; }
+.team-card__x-logo--light-theme,
+:root[data-theme='light'] .team-card__x-logo--dark-theme { display: none; }
+:root[data-theme='light'] .team-card__x-logo--light-theme { display: block; }
+
+/* Right: label, heading and introduction, with a soft glow of their colour at the far right. */
+.team-card__about {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px clamp(24px, 4vw, 56px);
+  border-left: 1px solid var(--separator);
+  background: radial-gradient(ellipse 60% 120% at 100% 50%, color-mix(in srgb, var(--accent) var(--team-glow), transparent), transparent);
+}
+.team-card__about > * { max-width: var(--team-text-width); }
+
+.team-card__label {
+  margin: 0 0 10px;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.team-card__heading {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  transform: skewX(-8deg); /* the title font has no slanted version, so lean it */
+  transform-origin: left bottom;
+  font-weight: 400;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.team-card__intro { margin: 0; font-size: 1.0625rem; line-height: 1.6; }
+
+/* Phones and small tablets: picture beside the name, introduction underneath. */
+@media (max-width: 760px) {
+  .team-card__inner { grid-template-columns: minmax(0, 1fr); }
+  .team-card__person {
+    display: grid;
+    grid-template-columns: var(--team-picture-phone) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 20px 20px 16px;
+    text-align: left;
+  }
+  .team-card__picture { width: var(--team-picture-phone); }
+  .team-card__who { align-items: flex-start; }
+  .team-card__name { margin-top: 0; font-size: 1.5rem; }
+  .team-card__x { margin-top: 10px; }
+  .team-card__about { padding: 18px 20px 24px; border-left: 0; border-top: 1px solid var(--separator); }
+}

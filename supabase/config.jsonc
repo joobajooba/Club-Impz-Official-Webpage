@@ -508,6 +508,18 @@
       "verify_jwt": false,
       "import_map": "./functions/login/deno.json",
       "entrypoint": "./functions/login/index.js"
+    },
+    "members": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/members/deno.json",
+      "entrypoint": "./functions/members/index.js"
+    },
+    "wallet": {
+      "enabled": true,
+      "verify_jwt": false, // the function checks the login itself with Supabase (auth.getUser)
+      "import_map": "./functions/wallet/deno.json",
+      "entrypoint": "./functions/wallet/index.js"
     }
   }
 }

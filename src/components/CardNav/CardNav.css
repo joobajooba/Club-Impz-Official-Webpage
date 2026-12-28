@@ -5,7 +5,7 @@
   z-index: 10;
   height: var(--navbar-full);
   font-family: var(--menu-font);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
 }
@@ -24,20 +24,20 @@
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between; /* Menu left, avatar right */
+  justify-content: flex-end; /* buttons on the right; the logo is centred on its own */
   height: calc(var(--navbar-full) - var(--navbar-line));
   padding-inline: var(--edge-gap);
 }
 
-/* Exact centre of the bar. 80% tall, or smaller when the wider side needs the room
-   (--nav-side-width is measured by CardNav.jsx). */
+/* Left edge, the same gap as the profile picture on the right. 80% tall, or smaller when the
+   buttons need the room (--nav-side-width is measured by CardNav.jsx). */
 .card-nav__logo {
   position: absolute;
   top: 50%;
-  left: 50%;
-  translate: -50% -50%;
+  left: var(--edge-gap);
+  translate: 0 -50%;
   height: min(var(--logo-size),
-    calc(2 * (50vw - var(--edge-gap) - var(--nav-side-width, 0px) - var(--logo-clearance)) / var(--logo-aspect)));
+    calc((100vw - 2 * var(--edge-gap) - var(--nav-side-width, 0px) - var(--logo-clearance)) / var(--logo-aspect)));
 }
 
 .card-nav__logo img {
@@ -49,38 +49,43 @@
 .card-nav__actions {
   display: flex;
   align-items: center;
+  gap: var(--nav-button-gap);
   height: 100%;
 }
 
-/* Icon button (Menu): never below a comfortable tap size. */
-.card-nav__icon {
+/* Settings, Home, Menu and the profile picture: filled rounded squares, all the same size. */
+.card-nav__icon,
+.card-nav__avatar {
   position: relative;
+  flex: none;
   display: grid;
   place-items: center;
-  height: max(var(--button-size), var(--icon-button-min));
-  aspect-ratio: 1;
+  width: var(--nav-button);
+  height: var(--nav-button);
   padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: none;
+  border-radius: var(--nav-button-radius);
+  background: var(--nav-button-bg);
+  box-shadow: inset 0 0 0 1px var(--outline-color);
   color: var(--color-text);
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.card-nav__icon svg { width: calc(var(--icon-scale) * 100%); height: calc(var(--icon-scale) * 100%); }
+.card-nav__icon svg { width: var(--nav-symbol); height: var(--nav-symbol); }
 
-.card-nav__icon:hover { background: var(--color-hover); }
+.card-nav__icon:hover { background: var(--nav-button-hover); }
 
-.card-nav__avatar {
-  display: block;
-  height: calc(max(var(--button-size), var(--icon-button-min)) * var(--icon-scale)); /* same as an icon */
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  border-radius: var(--avatar-radius);
-  background: var(--color-placeholder);
-  cursor: pointer;
+/* Selected: open panel, or the page you're on. Flat grey, like a chosen option in Settings. */
+.card-nav__icon:is([aria-expanded='true'], [aria-current='page']) {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-text);
+}
+
+.card-nav__avatar { background: var(--color-placeholder); }
+.card-nav__avatar:hover { filter: brightness(1.15); }
+.card-nav__avatar:has(+ .profile-menu:popover-open) {
+  box-shadow: 0 0 0 2px var(--color-navbar), 0 0 0 4px var(--brand-blue); /* selected ring */
 }
 
 .card-nav__avatar:focus-visible {
@@ -101,8 +106,8 @@
   transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .card-nav__menu-close { opacity: 0; transform: rotate(-90deg); }
-.card-nav[data-open] .card-nav__menu-open { opacity: 0; transform: rotate(90deg); }
-.card-nav[data-open] .card-nav__menu-close { opacity: 1; transform: none; }
+.card-nav[data-panel='menu'] .card-nav__menu-open { opacity: 0; transform: rotate(90deg); }
+.card-nav[data-panel='menu'] .card-nav__menu-close { opacity: 1; transform: none; }
 
 /* Menu area under the bar. Never taller than the screen: it scrolls inside itself. */
 .card-nav__content {
@@ -124,6 +129,11 @@
   gap: var(--card-gap);
 }
 
+/* The menu's six cards: two rows of three (Settings keeps its four in one row). */
+@media (min-width: 1025px) {
+  .card-nav[data-panel='menu'] .card-nav__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 .card-nav__card {
   display: flex;
   flex-direction: column;
@@ -132,6 +142,7 @@
   padding: 16px 16px 14px;
   border-radius: 10px;
   background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--outline-color);
   color: var(--color-text);
   transform-origin: 50% 0;
   will-change: transform, opacity;
@@ -145,7 +156,7 @@
   color: var(--color-on-current);
 }
 
-.card-nav__label { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.card-nav__label { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; }
 
 .card-nav__links {
   display: flex;
@@ -202,23 +213,16 @@
 .card-nav__link:hover .card-nav__arrow-icon--in,
 .card-nav__link:focus-visible .card-nav__arrow-icon--in { transform: translate(0, 0); }
 
-/* Tablet: 2 x 2 */
+/* Tablet: two columns */
 @media (max-width: 1024px) {
   .card-nav__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Phone: stacked, compact */
 @media (max-width: 600px) {
-  .card-nav__cards { grid-template-columns: 1fr; }
+  .card-nav__cards { grid-template-columns: minmax(0, 1fr); }
   .card-nav__card { min-height: 0; gap: 10px; padding: 14px 14px 12px; }
   .card-nav__links { flex-direction: row; flex-wrap: wrap; gap: 2px 16px; }
-  :root { --logo-clearance: 8px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .card-nav__menu svg,
-  .card-nav__arrow-icon,
-  .card-nav__card,
-  .card-nav__link,
-  .card-nav__icon { transition: none; }
-}
+/* Phone gaps and button sizes are in variables.css. */
+/* Reduce motion is handled site-wide in global.css. */

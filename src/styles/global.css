@@ -23,6 +23,22 @@ main {
   white-space: nowrap;
 }
 
+/* Roomy text spacing (the WCAG text-spacing amounts). !important so it reaches every element. */
+:root[data-spacing='roomy'] body * {
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+  line-height: 1.6 !important;
+}
+
+/* Reduce motion: switches off every animation and transition on the site. */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+
 .not-found { padding: 24px var(--edge-gap); }
 .not-found a { color: var(--color-text); }
 .not-found a:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }

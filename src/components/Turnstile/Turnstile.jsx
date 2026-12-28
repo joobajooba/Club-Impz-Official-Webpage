@@ -1,6 +1,7 @@
 // Cloudflare Turnstile bot check. Each token works once and lasts 5 minutes, so forms call
 // reset() after every submit. Without a site key in .env.local, nothing is shown.
 import { useEffect, useImperativeHandle, useRef } from 'react';
+import { useShownTheme } from '../../lib/useSettings.js';
 import './Turnstile.css';
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
@@ -28,6 +29,7 @@ export default function Turnstile({ onToken, ref }) {
   const widgetRef = useRef(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
+  const theme = useShownTheme(); // redraw only when the theme on screen actually changes
 
   useImperativeHandle(ref, () => ({
     reset() {
@@ -44,7 +46,7 @@ export default function Turnstile({ onToken, ref }) {
         if (cancelled || !boxRef.current) return;
         widgetRef.current = turnstile.render(boxRef.current, {
           sitekey: SITE_KEY,
-          theme: 'dark',
+          theme: theme === 'light' ? 'light' : 'dark',
           size: 'flexible',
           callback: token => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),
@@ -53,11 +55,12 @@ export default function Turnstile({ onToken, ref }) {
       })
       .catch(() => onTokenRef.current(null));
     return () => {
+      onTokenRef.current(null); // a redrawn widget needs a fresh check
       cancelled = true;
       if (widgetRef.current != null) window.turnstile?.remove(widgetRef.current);
       widgetRef.current = null;
     };
-  }, []);
+  }, [theme]);
 
   if (!TURNSTILE_ON) return null;
   return <div ref={boxRef} className="turnstile" />;

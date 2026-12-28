@@ -1,0 +1,166 @@
+/* --- Shared pieces ------------------------------------------------------ */
+
+/* Smooth rounded corners (the pixel art inside stays pixel art). */
+.rounded-corners { border-radius: var(--corner-radius); overflow: hidden; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 12px 26px;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 2px var(--outline-color); /* edge shown in high contrast */
+  cursor: pointer;
+  transition: translate 0.15s ease, background-color 0.15s ease, filter 0.15s ease;
+}
+
+.button:hover { translate: 0 -3px; }
+.button:active { translate: 0 1px; }
+.button:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 3px; }
+
+.button--light { background: var(--color-light); color: var(--color-ink); }
+.button--light:hover { background: var(--color-light-hover); }
+.button--dark { background: var(--color-ink); color: var(--color-light); }
+.button--dark:hover { background: var(--color-ink-hover); }
+.button--brand { background: var(--brand-gradient); color: var(--color-light); }
+.button--brand:hover { filter: brightness(1.12); }
+
+/* --- Hero --------------------------------------------------------------- */
+
+.hero {
+  display: flex;
+  min-height: var(--hero-height);
+  background: var(--hero-image) center / cover;
+}
+
+.hero__inner,
+.section__inner {
+  width: min(var(--page-width), 100% - 2 * var(--page-gap));
+  margin-inline: auto;
+}
+
+.hero__inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 32px;
+  padding-block: 32px 48px;
+}
+
+.hero__title {
+  margin: 0;
+  color: var(--color-light);
+  font-family: var(--font-display);
+  font-size: min(14vw, 0.3 * var(--hero-height), 11.5rem); /* shrinks with a short banner */
+  font-weight: 400;
+  line-height: 0.86;
+  text-transform: uppercase;
+  text-shadow: 0.02em 0.02em 0 var(--color-ink), 0.04em 0.04em 0 var(--color-ink), 0.06em 0.06em 0 var(--color-ink);
+}
+
+.hero__buttons { display: flex; flex-wrap: wrap; gap: 14px; }
+
+/* --- Sections ----------------------------------------------------------- */
+
+.section {
+  margin-block: var(--section-split); /* the page colour shows between sections */
+  padding-block: var(--section-gap);
+  background: var(--color-band);
+  box-shadow: inset 0 1px 0 var(--outline-color), inset 0 -1px 0 var(--outline-color); /* high contrast */
+}
+
+.section__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(36px, 6vw, 88px);
+}
+
+.section__inner--flipped { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.section__inner--flipped .section__text { order: -1; }
+
+.section h2 {
+  margin: 0 0 20px;
+  font-family: var(--font-display);
+  font-size: min(clamp(2.25rem, 4.6vw, 3.75rem), 12vw); /* 12vw: big text settings still fit a phone */
+  font-weight: 400;
+  line-height: 1.02;
+  text-wrap: balance;
+  overflow-wrap: break-word; /* a word wider than the screen wraps instead of pushing the page sideways */
+}
+
+.section__text p {
+  max-width: 34em;
+  margin: 0 0 32px;
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* --- Club scene ---------------------------------------------------------- */
+
+.scene {
+  display: block;
+  width: 100%;
+  background: var(--scene-image) center / cover;
+  image-rendering: pixelated;
+}
+
+.scene__bubble { fill: var(--imp-white); }
+.scene__thought { animation: bob 2.4s steps(1) infinite; } /* jumps a whole pixel, like an old game */
+.scene__thought--trophy { animation-delay: -0.8s; }
+.scene__thought--heart { animation-delay: -1.6s; }
+@keyframes bob { 50% { transform: translateY(1px); } }
+
+/* --- Trait mixer ---------------------------------------------------------- */
+
+.mixer__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 1.2vw, 14px); }
+.mixer__tile { display: block; width: 100%; }
+.mixer__tile--warm { background: var(--imp-tile-warm); }
+.mixer__tile--cool { background: var(--imp-tile-cool); }
+.mixer__tile--dusk { background: var(--imp-tile-dusk); }
+
+.mixer__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; }
+.mixer__bar .button { flex: none; }
+.mixer__note { margin: 0; color: var(--color-muted); font-size: 0.9375rem; line-height: 1.45; }
+
+/* --- Smaller screens ------------------------------------------------------ */
+
+@media (max-width: 820px) {
+  .section__inner,
+  .section__inner--flipped { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .hero { min-height: var(--hero-height-phone); }
+  .hero__inner { gap: 18px; padding-block: 28px 20px; }
+  .hero__title { font-size: 15vw; white-space: nowrap; } /* one line, so the imps' faces show above it */
+  .hero__title br { display: none; }
+  .hero__buttons { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; } /* main button on top, two below */
+  .hero__buttons .button { min-height: 48px; padding: 8px 10px; font-size: 1rem; }
+  .hero__buttons .button:first-child { grid-column: 1 / -1; font-size: 1.2rem; }
+  .section__text .button { width: 100%; }
+}
+
+/* --- Settings ---------------------------------------------------------- */
+
+/* Big text or roomy spacing on a phone: one button per row, so none is squeezed. */
+@media (max-width: 600px) {
+  :root:is([data-text-size='large'], [data-text-size='xlarge'], [data-spacing='roomy']) .hero__buttons { grid-template-columns: minmax(0, 1fr); }
+  /* Roomy letters make the one-line title wider than the phone: back to two lines. */
+  :root[data-spacing='roomy'] .hero__title { white-space: normal; }
+  :root[data-spacing='roomy'] .hero__title br { display: revert; }
+}
+
+/* The easy-to-read font is lighter than the chunky heading font, so it goes bold. */
+:root[data-easy-font='on'] :is(.hero__title, .section h2, .button) { font-weight: 700; }
+
+/* Reduce motion (site setting, which starts as the device's): no lifting buttons, no bobbing. */
+:root[data-motion='reduce'] .button:is(:hover, :active) { translate: none; }
+:root[data-motion='reduce'] .scene__thought { animation: none; }
