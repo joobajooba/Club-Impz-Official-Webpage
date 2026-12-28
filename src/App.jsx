@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router';
 import CardNav from './components/CardNav/CardNav.jsx';
 import Home from './pages/Home.jsx';
-import BlankPage from './pages/BlankPage.jsx';
+import ComingSoon from './pages/ComingSoon.jsx';
 import ClubCalendar from './pages/ClubCalendar.jsx';
 import Faqs from './pages/Faqs.jsx';
 import OfficialLinks from './pages/OfficialLinks.jsx';
@@ -18,7 +18,7 @@ import Profile from './pages/Profile.jsx';
 import LegalDraft from './pages/LegalDraft.jsx';
 import { PAGES } from './siteMap.js';
 
-// Menu pages that have been built; the rest show a blank page for now.
+// Menu pages that have been built; the rest say "Coming soon!" for now.
 const BUILT = {
   '/community/club-calendar': <ClubCalendar />,
   '/community/members': <Members />,
@@ -39,7 +39,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           {PAGES.map(page => (
-            <Route key={page.path} path={page.path} element={BUILT[page.path] ?? <BlankPage title={page.label} />} />
+            <Route key={page.path} path={page.path} element={BUILT[page.path] ?? <ComingSoon title={page.label} />} />
           ))}
           <Route path="/signup" element={<SignUp />} />
           <Route path="/login" element={<LogIn />} />

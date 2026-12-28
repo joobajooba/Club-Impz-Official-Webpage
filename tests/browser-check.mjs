@@ -187,6 +187,19 @@ try {
     assert.ok(!PAGES.some(p => p.label === 'Official Discord Server'), 'still has a blank page');
     await go('/'); // fresh page: the next check starts tabbing from the top
   });
+  await check('the 12 pages that are not built yet show their name and "Coming soon!"; no other menu page does', async () => {
+    const SOON = ['News', 'Imp Customisation', 'Implingz Collection', 'Imp Coin Market', 'Hall of Fame', 'Previous Events',
+      'Official Store', 'Imp Coin Vendor', 'Mail Us', 'Planet XYZ', 'Imp Races/Biomes', 'Imp Characters'];
+    const found = [];
+    for (const page of PAGES) {
+      await go(page.path);
+      const text = await js("[...document.querySelectorAll('.coming-soon > *')].map(e=>e.textContent)");
+      if (text.length) { assert.deepEqual(text, [page.label, 'Coming soon!']); found.push(page.label); }
+      assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'), `${page.path} scrolls sideways`);
+    }
+    assert.deepEqual(found.sort(), SOON.sort());
+    await go('/'); // fresh page: the next check starts tabbing from the top
+  });
   await check('closed menu links are not in the Tab order', async () => {
     await js('document.activeElement.blur()');
     const seen = [];

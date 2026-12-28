@@ -9,7 +9,7 @@ status: v4-accounts-stage-1
 
 # Club Impz website
 
-A React site with a fixed navbar. The **Menu** button opens four cards of links over the page, and **Settings** opens four cards of display settings in the same panel. The home page is built; the menu's pages are blank for now.
+A React site with a fixed navbar. The **Menu** button opens four cards of links over the page, and **Settings** opens four cards of display settings in the same panel. Menu pages that aren't built yet show their name and "Coming soon!".
 
 ## Navbar
 
@@ -210,7 +210,7 @@ Logged-in players link **one** wallet to their account by signing a free message
 
 - `src/components/`: one folder per part (`CardNav`, `SettingsCards`, `ProfileMenu`, `Turnstile`)
 - `static/`: files copied into the build as they are (`site-settings.js`)
-- `src/pages/`: the home, blank and "page not found" pages
+- `src/pages/`: the home, menu, "Coming soon!" and "page not found" pages
 - `src/styles/`: shared theme variables and base styles
 - `src/assets/`: images (the navbar logo)
 - `src/siteMap.js`: the one list of menu cards and pages
