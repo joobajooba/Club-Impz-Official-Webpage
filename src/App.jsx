@@ -15,7 +15,9 @@ import LogIn from './pages/LogIn.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Profile from './pages/Profile.jsx';
-import LegalDraft from './pages/LegalDraft.jsx';
+import LegalPage from './pages/LegalPage.jsx';
+import termsText from './legal/terms.md?raw';
+import privacyText from './legal/privacy-policy.md?raw';
 import { PAGES } from './siteMap.js';
 
 // Menu pages that have been built; the rest say "Coming soon!" for now.
@@ -46,8 +48,8 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/terms" element={<LegalDraft title="Terms" />} />
-          <Route path="/privacy" element={<LegalDraft title="Privacy Policy" />} />
+          <Route path="/terms" element={<LegalPage title="Terms" text={termsText} />} />
+          <Route path="/privacy" element={<LegalPage title="Privacy Policy" text={privacyText} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

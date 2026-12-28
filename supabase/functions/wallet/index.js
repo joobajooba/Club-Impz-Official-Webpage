@@ -17,6 +17,7 @@ const MSG = {
   tooMany: 'Too many attempts. Please wait 15 minutes and try again.',
   bad: 'Something was wrong with that request. Please start again.',
   site: 'Please link your wallet from the Club Impz website.',
+  under18: 'Connecting a wallet is for players aged 18 and over.',
   hasWallet: 'Your account already has a wallet. Disconnect it first to link a different one.',
   expired: 'This link request has expired or was already used. Please start again.',
   noMatch: 'That signature does not match this wallet. Please start again.',
@@ -116,7 +117,8 @@ const handler = withSupabase({ auth: 'publishable', cors: 'disabled' }, async (r
     const address = cleanAddress(body.address);
     if (!address) return reply(400, MSG.bad);
     if (!ORIGINS.includes(origin)) return reply(403, MSG.site); // the site address only ever comes from this list
-    const profile = must(await admin.from('profiles').select('username, wallet_address').eq('id', user.id).single());
+    const profile = must(await admin.from('profiles').select('username, wallet_address, age_group').eq('id', user.id).single());
+    if (profile.age_group !== '18_plus') return reply(403, MSG.under18);
     if (profile.wallet_address) return reply(409, MSG.hasWallet);
 
     const now = new Date();
@@ -160,6 +162,7 @@ const handler = withSupabase({ auth: 'publishable', cors: 'disabled' }, async (r
 
     // Ownership is proven: only now may we say the wallet is taken (never by whom).
     const result = must(await admin.rpc('link_wallet', { p_user: user.id, p_address: request.address }));
+    if (result === 'under_18') return reply(403, MSG.under18);
     if (result === 'taken') return reply(409, MSG.taken);
     if (result === 'has_wallet') return reply(409, MSG.hasWallet);
     return reply(200, { linked: true });

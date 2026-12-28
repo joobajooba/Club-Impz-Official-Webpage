@@ -28,6 +28,7 @@ export default function Profile() {
   if (loading) return null;
   if (!session) return <Navigate to="/login" replace />;
   if (!profile) return null;
+  const adult = profile.age_group === '18_plus'; // wallets are 18 and over; the server checks this too
 
   const save = async event => {
     event.preventDefault();
@@ -98,7 +99,9 @@ export default function Profile() {
                 )}
               </div>
             ) : (
-              <p className="form__hint">Connect a wallet to use one of your Impz. Only Impz can be used.</p>
+              <p className="form__hint">
+                {adult ? 'Connect a wallet to use one of your Impz. Only Impz can be used.' : 'Pictures come from a linked wallet, which is for players aged 18 and over.'}
+              </p>
             )}
           </div>
         </div>
@@ -129,7 +132,9 @@ export default function Profile() {
               </button>
             </>
           ) : (
-            <p className="form__readonly">No wallet linked. Use Connect Wallet in the account menu.</p>
+            <p className="form__readonly">
+              {adult ? 'No wallet linked. Use Connect Wallet in the account menu.' : 'Connecting a wallet is for players aged 18 and over.'}
+            </p>
           )}
         </div>
         <div className="form__field">

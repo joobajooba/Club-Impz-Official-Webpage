@@ -93,6 +93,7 @@ const fakeToken = `${b64({ alg: 'none' })}.${b64({ sub: player.id, session_id: p
 async function walletFunction(body, origin) {
   server.calls.push(body.action);
   if (body.action === 'start') {
+    if (profile.age_group !== '18_plus') return [403, { error: 'Connecting a wallet is for players aged 18 and over.' }];
     const address = cleanAddress(body.address);
     if (!address) return [400, { error: 'bad' }];
     if (profile.wallet_address) return [409, { error: 'Your account already has a wallet. Disconnect it first to link a different one.' }];
@@ -571,12 +572,16 @@ await check('Settings: the pop-up stays dark in light and high contrast, keeps i
   await js('ClubSettings.reset()');
 });
 
-await check('a 13 to 17 player is told their address will not be shown', async () => {
-  await reset(); profile.age_group = '13_17'; await go('/');
-  await openConnect(); await pick('MetaMask');
-  await waitFor("document.querySelector('dialog.wallet-dialog')?.open", 'the confirm step');
-  assert.match(await ourDialog(), /You are under 18, so your address will not be shown on the Members page/);
-  await clickText('Cancel'); profile.age_group = '18_plus';
+await check('a 13 to 17 player is not offered a wallet, and My Profile says why', async () => {
+  await reset(); profile.age_group = '13_17';
+  try {
+    await go('/profile');
+    await waitFor("!!document.querySelector('.form-page')", 'My Profile');
+    const text = await js('document.body.textContent');
+    assert.match(text, /Connecting a wallet is for players aged 18 and over/);
+    assert.match(text, /Log Out/, 'the account menu is there');
+    assert.doesNotMatch(text, /Connect Wallet/);
+  } finally { profile.age_group = '18_plus'; }
 });
 
 // Logged-out visitors (menu shows only Log In and Sign Up) are checked in tests/browser-check.mjs.

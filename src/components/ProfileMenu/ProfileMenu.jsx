@@ -45,7 +45,7 @@ export default function ProfileMenu({ className, onOpen }) {
                 aria-label={`Wallet ${shortAddress(profile.wallet_address)}, linked. Manage it on My Profile`}>
                 {shortAddress(profile.wallet_address)}
               </Link>
-            ) : (
+            ) : profile?.age_group === '18_plus' && ( // wallets are 18 and over; the server checks this too
               <button type="button" className="profile-menu__item" onClick={() => { close(); setWalletOpen(true); }}>Connect Wallet</button>
             )}
             <Link className="profile-menu__item" to="/profile" onClick={close}>My Profile</Link>

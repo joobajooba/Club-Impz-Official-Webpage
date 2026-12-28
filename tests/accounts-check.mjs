@@ -26,7 +26,7 @@ const login = (body, origin = 'http://localhost:8080') =>
     body: JSON.stringify(body),
   }).then(async r => ({ status: r.status, body: await r.json().catch(() => null), allow: r.headers.get('access-control-allow-origin') }));
 
-const adult = { username: `${run}_ok`, age_group: '18_plus', terms_accepted: true, terms_version: '2026-12-22-draft' };
+const adult = { username: `${run}_ok`, age_group: '18_plus', terms_accepted: true, terms_version: '2026-12-28' };
 const signUp = (captchaToken, meta = adult) => supabase.auth.signUp({
   email: `reject-${run}@example.com`, password: 'a-long-test-password-123', options: { data: meta, captchaToken },
 });

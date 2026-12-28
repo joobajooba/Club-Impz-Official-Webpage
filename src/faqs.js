@@ -53,8 +53,8 @@ export const FAQS = [
       { q: 'How do I know a link is official?',
         a: ['Only use links from our ', { text: 'Official Links', to: '/info/official-links' },
           ' page. Be careful with direct messages offering mints or prizes, even if they look like they come from us.'] },
-      { q: 'Will it be safe to connect my wallet?',
-        a: ['When wallet connection launches, we’ll only ask for a free signature to prove the wallet is yours, and we’ll only store its public address. We’ll never ask for your recovery phrase or private key.'] },
+      { q: 'Is it safe to connect my wallet?',
+        a: ['Yes. We only ask for a free signature to prove the wallet is yours, and we store its public address and the date you linked it. Linking a wallet is for members aged 18 and over. We’ll never ask for your recovery phrase or private key.'] },
     ],
   },
 ];

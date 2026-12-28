@@ -110,7 +110,7 @@ begin
     r := r || 'member list: public details only | ';
   end if;
 
-  -- 6. Wallets. Made-up players only (p1 is 18+, p2 is 13 to 17); everything is cancelled at the end.
+  -- 6. Wallets. Made-up players only (p1 is 18+, p2 is 13 to 17 until it has been refused); everything is cancelled at the end.
   insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
     (p1, 'dbcheck-p1@example.com', now(), ok || jsonb_build_object('username', 'dbcheck_p1', 'wallet_address', addr1, 'wallet_verified_at', '2020-01-01', 'avatar_imp', 7)),
     (p2, 'dbcheck-p2@example.com', now(), ok || '{"username":"dbcheck_p2","age_group":"13_17"}');
@@ -121,6 +121,12 @@ begin
 
   -- The server's own helpers (run here as the database owner, like the server function).
   res := public.link_wallet(p1, addr1);  r := r || 'server link: ' || res || ' | ';
+  res := public.link_wallet(p2, addr2);  r := r || case when res = 'under_18' then 'under-18 wallet refused | ' else 'under-18 wallet SAVED | ' end;
+  begin
+    update public.profiles set wallet_address = addr2, wallet_verified_at = now() where id = p2;  r := r || 'under-18 wallet written directly SAVED | ';
+  exception when check_violation then                                                            r := r || 'under-18 wallet written directly refused | ';
+  end;
+  update public.profiles set age_group = '18_plus' where id = p2;  -- the rest needs a second player who may link
   res := public.link_wallet(p2, addr1);  r := r || 'same wallet, second account: ' || res || ' | ';
   res := public.link_wallet(p1, addr2);  r := r || 'second wallet, same account: ' || res || ' | ';
   begin
@@ -137,7 +143,6 @@ begin
   end;
   res := public.link_wallet(p2, addr2);
   r := r || case when public.list_members(1000, 0)::text like '%"0xbbbb…bbbbb"%' then 'adult short address shown | ' else 'adult short address MISSING | ' end;
-  r := r || case when public.list_members(1000, 0)::text like '%0xcccc%' then 'under-18 address SHOWN | ' else 'under-18 address hidden | ' end;
 
   -- As p2, a signed-in player, skipping the website.
   perform set_config('request.jwt.claims', json_build_object('sub', p2, 'role', 'authenticated')::text, true);
@@ -236,9 +241,8 @@ begin
   execute 'reset role';
 
   -- Members page pictures: adults only; sold Impz come down when the page refreshes its blockchain copy.
-  perform public.set_avatar(p1, addr1, 7::smallint);   -- p1 is 18+, p2 (13 to 17) still has #9
+  perform public.set_avatar(p1, addr1, 7::smallint);   -- p2 still has #9
   r := r || case when public.list_members(1000, 0)::text like '%"picture": 7%' then 'adult picture shown | ' else 'adult picture MISSING | ' end;
-  r := r || case when public.list_members(1000, 0)::text like '%"picture": 9%' then 'under-18 picture SHOWN | ' else 'under-18 picture hidden | ' end;
   r := r || case when public.clear_sold_pictures(array_fill(null::text, array[100])) = 0
                  then 'partial owner list clears nothing | ' else 'partial owner list cleared pictures: SAVED | ' end;
   perform public.clear_sold_pictures(array_fill(addr1, array[2222]));  -- every Impz held by addr1: p1 keeps #7, p2 (addr2) loses #9

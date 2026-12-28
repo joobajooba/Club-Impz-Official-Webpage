@@ -113,7 +113,7 @@ One wide card per person at `/info/meet-the-team`: picture, name and role on the
 
 ## Profile pictures
 
-Players with a linked wallet can use one of their own Impz as their profile picture. It shows on My Profile, in the navbar's profile button and, for 18 and over, on the Members page (the Impling's number leads to the full wallet address on the blockchain, so 13 to 17s show their first letter instead).
+Players with a linked wallet can use one of their own Impz as their profile picture. It shows on My Profile, in the navbar's profile button and on the Members page. Wallets are 18 and over, so 13 to 17s show their first letter instead. (The Impling's number can lead to the full wallet address on the blockchain).
 
 - **Only Impz, only theirs:** the `wallet` server function asks the Implingz contract who owns each Impling (the same blockchain read as the Members page). `imps` lists what the linked wallet holds; `picture` checks `ownerOf` for that one Impling before saving. No other contract is ever asked, so no other collection can be used.
 - **Stored:** `profiles.avatar_imp` (1 to 2,222). Only the server can set it: column permissions and a trigger refuse the website, and it can only be set while a wallet is linked (`set_avatar` also checks it is still the same wallet).
@@ -130,7 +130,7 @@ Built with Supabase (project `pxynbwxueyjvrkirnbbl`). Details are in `.env.local
 - **Under 13s:** blocked in the browser (the form is wiped and nothing is sent) **and** in the database (the sign-up is cancelled and nothing is saved).
 - **Log in:** username and password, through the `login` server function. It looks up the email privately, gives one message for every failure, and limits guesses.
 - **My Profile:** players can change only their country and news choice. Age group, username and terms record are locked by the database.
-- **Terms and Privacy:** draft placeholders, version `2026-12-22-draft`.
+- **Terms and Privacy:** version `2026-12-28`, with the wording in `src/legal/`. A new version needs `src/lib/terms.js` and a migration for `current_terms_version()`, live at the same time.
 - **Bot check:** Cloudflare Turnstile on Sign Up, Log In and Forgot Password. Supabase checks it on the server (CAPTCHA on), so it can't be skipped. It only works on `localhost` and `impz.club`, so open the site at **http://localhost:8080**.
 
 | Piece | Where |
@@ -166,7 +166,8 @@ Logged-in players link **one** wallet to their account by signing a free message
 - **Pop-up:** RainbowKit 2.2.11 with wagmi 2, viem 2 and React Query 5, in its wide layout: wallets on the left, "What is a Wallet?" on the right; phones get RainbowKit's sheet from the bottom. One group, "Popular": MetaMask, Rabby, Glyph, WalletConnect. Other wallets a player has installed may appear too; they go through the same check.
 - **Loads only when opened:** all wallet code sits in `src/wallet/` and downloads only when Connect Wallet is clicked. The first page load is the same size as before.
 - **The proof:** the server writes a "Sign-In with Ethereum" message: *Link this wallet to the Club Impz account USERNAME. This is free: no transaction and no gas fee.* The wallet signs it with `personal_sign`. Nothing else is ever asked of a wallet; `tests/wallet-rules-check.mjs` fails if a transaction, approval or typed-data request is added.
-- **Before signing:** the player is told the shortened address will be shown on the Members page (18 and over only).
+- **18 and over only** (J00BA, 2026-12-28): under-18s aren't offered Connect Wallet, and the `wallet` function, `link_wallet` and a rule on the `profiles` table all refuse it.
+- **Before signing:** the player is told the shortened address will be shown on the Members page.
 - **Afterwards:** the browser's wallet connection is ended and anything RainbowKit, WalletConnect or Glyph saved is cleared. Switching wallet part way through stops and asks to start again.
 - **Glyph:** `toPrivyWallet` with Glyph's public app ID `cly38x0w10ac945q9yg9sm71i` (checked against `@use-glyph/sdk-react` 2.3.8). Its sign-in window comes back to this site; `src/main.jsx` hands the answer over before the page draws.
 - **WalletConnect:** needs a free project ID in `.env.local` as `VITE_WALLETCONNECT_PROJECT_ID`. Without one it stays out of the list.

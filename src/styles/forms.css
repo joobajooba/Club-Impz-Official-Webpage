@@ -106,13 +106,3 @@
 .form__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; font-size: 0.875rem; }
 
 .form__readonly { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--color-card); }
-
-/* Draft legal pages */
-.draft-banner {
-  margin: 0 0 20px;
-  padding: 12px 14px;
-  border: 2px dashed var(--color-error);
-  border-radius: 8px;
-  color: var(--color-error);
-  font-weight: 700;
-}

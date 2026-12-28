@@ -3,9 +3,11 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { PREVIEW_HEADERS } from '../vite.config.js';
+import { readdirSync, readFileSync } from 'node:fs';
 import { PAGES } from '../src/siteMap.js';
 import { LINKS } from '../src/siteLinks.js';
 import { EVENTS } from '../src/events.js';
+import { TERMS_VERSION } from '../src/lib/terms.js';
 import * as cal from '../src/lib/calendar.js';
 import { FAQS } from '../src/faqs.js';
 import { NUMBER_SEARCH_ON, TRAITS } from '../src/lib/impTraits.js';
@@ -470,7 +472,7 @@ try {
   });
   await check('account pages have titles; My Profile sends signed-out visitors to Log In', async () => {
     for (const [path, title] of [['/signup', 'Sign Up | Club Impz'], ['/login', 'Log In | Club Impz'], ['/forgot-password', 'Forgot Password | Club Impz'],
-      ['/reset-password', 'Set New Password | Club Impz'], ['/terms', 'Terms (Draft) | Club Impz'], ['/privacy', 'Privacy Policy (Draft) | Club Impz']]) {
+      ['/reset-password', 'Set New Password | Club Impz'], ['/terms', 'Terms | Club Impz'], ['/privacy', 'Privacy Policy | Club Impz']]) {
       await go(path);
       assert.equal(await js('document.title'), title, path);
     }
@@ -482,11 +484,25 @@ try {
     assert.equal(await js("document.querySelector('#rp-password')"), null, 'password form shown');
     assert.match(await js("document.querySelector('[role=alert]').textContent"), /expired or was already used/);
   });
-  await check('Terms and Privacy are clearly marked as drafts', async () => {
-    for (const path of ['/terms', '/privacy']) {
-      await go(path);
-      assert.match(await js("document.querySelector('.draft-banner').textContent"), /^DRAFT/);
+  await check('Terms and Privacy show the full wording from src/legal, with safe links and nothing marked as a draft', async () => {
+    for (const [path, file, title] of [['/terms', 'terms', 'Terms'], ['/privacy', 'privacy-policy', 'Privacy Policy']]) {
+      const source = readFileSync(new URL(`../src/legal/${file}.md`, import.meta.url), 'utf8');
+      const plain = source.replace(/^\|[\s|-]+\|$/gm, '').replace(/\]\(https:[^)]*\)|^#+ |^- |[*[\]|]/gm, '').replace(/\s+/g, '');
+      for (const width of [1440, 360]) {
+        await size(width, 900, width < 800); await go(path);
+        assert.equal(await js("document.querySelector('.legal-page').textContent.replace(/\\s+/g,'')"), plain, `${path} text`);
+        assert.equal(await js("document.querySelector('h1').textContent"), title);
+        assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'), `${path} scrolls sideways at ${width}`);
+        assert.ok(await js("[...document.querySelectorAll('.legal-page a')].every(a=>a.protocol==='https:'&&a.target==='_blank'&&a.rel==='noopener noreferrer')"));
+      }
+      assert.doesNotMatch(source, /draft/i);
     }
+    await size(1440, 900);
+  });
+  await check('the site and the newest database migration ask for the same Terms version', async () => {
+    const dir = new URL('../supabase/migrations/', import.meta.url);
+    const versions = readdirSync(dir).sort().map(f => /function public\.current_terms_version\(\)[\s\S]*?select '([^']+)'/.exec(readFileSync(new URL(f, dir), 'utf8'))?.[1]).filter(Boolean);
+    assert.equal(versions.at(-1), TERMS_VERSION);
   });
   await check('Sign Up: choosing "Under 13" wipes the form, shows a polite message and sends nothing', async () => {
     await go('/signup');
@@ -985,7 +1001,7 @@ try {
     assert.equal(questions.length, 11);
     assert.deepEqual(questions, FAQS.flatMap(g => g.questions.map(q => q.q)));
     assert.equal(questions[0], 'What is the Implingz Collection?');
-    assert.equal(questions[10], 'Will it be safe to connect my wallet?');
+    assert.equal(questions[10], 'Is it safe to connect my wallet?');
     assert.ok((await faqState()).every(([expanded, hidden]) => expanded === 'false' && hidden), 'a question starts open');
     assert.ok(await js("(()=>{const b=document.querySelectorAll('.faq__question');return [...b].every(x=>x.tagName==='BUTTON'&&x.parentElement.tagName==='H3'&&Math.abs(x.getBoundingClientRect().width-x.closest('.faq').getBoundingClientRect().width)<1)})()"), 'not full-width buttons in headings');
     const col = await js("document.querySelector('.faq-group').getBoundingClientRect().width");

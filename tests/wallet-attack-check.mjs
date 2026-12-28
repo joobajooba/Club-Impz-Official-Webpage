@@ -48,7 +48,7 @@ async function makePlayers(specs, tag = '') {
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
       created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change, email_change_token_current, phone_change, phone_change_token, reauthentication_token)
     values ('00000000-0000-0000-0000-000000000000', '${p.id}', 'authenticated', 'authenticated', '${p.email}', '', now(),
-      '{"provider":"email","providers":["email"]}', '${JSON.stringify({ username: p.username, age_group: p.age ?? '18_plus', terms_accepted: true, terms_version: '2026-12-22-draft' })}',
+      '{"provider":"email","providers":["email"]}', '${JSON.stringify({ username: p.username, age_group: p.age ?? '18_plus', terms_accepted: true, terms_version: '2026-12-28' })}',
       now(), now(), '', '', '', '', '', '', '', '');
     insert into auth.sessions (id, user_id, created_at, updated_at, aal) values ('${p.session}', '${p.id}', now(), now(), 'aal1');
     insert into auth.refresh_tokens (instance_id, token, user_id, revoked, created_at, updated_at, session_id)
@@ -324,9 +324,8 @@ try {
   });
 
   console.log('Members page');
-  await check('13 to 17s can link a wallet, but the Members page never shows it; adults show only the short form', async () => {
-    const t = await startAndSign(Teen, w[4]);
-    assert.ok(linked(await call(Teen.token, { action: 'finish', ...t })));
+  await check('13 to 17s are refused a wallet; adults show only the short form', async () => {
+    assert.equal((await call(Teen.token, { action: 'start', address: w[4].address })).status, 403);
     const members = await fetch(`${URL_}/functions/v1/members`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', Origin: SITE }, body: '{"offset":0}' }).then(r => r.json());
     const text = JSON.stringify(members);
     assert.doesNotMatch(text, /0x[0-9a-f]{40}/i, 'a full address left the server');

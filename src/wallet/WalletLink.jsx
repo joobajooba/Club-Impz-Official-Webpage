@@ -59,7 +59,7 @@ function Flow({ onClose }) {
   const { address } = useAccount();
   const { disconnectAsync } = useDisconnect();
   const { signMessageAsync } = useSignMessage();
-  const { profile, reloadProfile } = useAuth();
+  const { reloadProfile } = useAuth();
   const [step, setStep] = useState('connect'); // connect | confirm | signing | done | error
   const [error, setError] = useState('');
   const chosen = useRef(null);   // the wallet the player connected
@@ -129,11 +129,7 @@ function Flow({ onClose }) {
           <h2 id="wallet-title" className="dialog__title">Link this wallet?</h2>
           <p className="wallet-dialog__address">{short}</p>
           <p>Your wallet will ask you to sign a message. <strong>Signing is free: no transaction and no gas fee.</strong></p>
-          <p>
-            {profile?.age_group === '18_plus'
-              ? <>The shortened address ({short}) will be shown next to your username on the Members page.</>
-              : <>You are under 18, so your address will not be shown on the Members page.</>}
-          </p>
+          <p>The shortened address ({short}) will be shown next to your username on the Members page.</p>
           <p className="wallet-dialog__small">Club Impz will never ask for your recovery phrase or private key.</p>
           <div className="wallet-dialog__buttons">
             <button type="button" className="wallet-dialog__cancel" onClick={close}>Cancel</button>
